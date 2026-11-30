@@ -6,11 +6,13 @@
 
   Ao mudar arquivos do app, aumente o número da VERSAO abaixo.
 */
-const VERSAO = 'ipb25-v2';
+const VERSAO = 'ipb25-v3';
 const ARQUIVOS = [
   './',
   './index.html',
   './css/estilo.css',
+  './js/config.js',
+  './js/conta.js',
   './js/app.js',
   './dados/igreja.json',
   './dados/boletim.json',
@@ -36,6 +38,8 @@ self.addEventListener('activate', (evento) => {
 
 self.addEventListener('fetch', (evento) => {
   if (evento.request.method !== 'GET') return;
+  // Só guarda arquivos do próprio app; login e dados do Supabase sempre vêm da internet
+  if (new URL(evento.request.url).origin !== location.origin) return;
   evento.respondWith(
     fetch(evento.request)
       .then((resposta) => {

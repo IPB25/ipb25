@@ -208,3 +208,19 @@ details p { margin: 8px 0 0; color: var(--tinta-suave); }
 .campo { display: block; margin: 12px 0; }
 .campo span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
 .campo input { width: 100%; min-height: 44px; font: 16px var(--fonte-texto); padding: 0 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); }
+
+/* ---------- Conta e administração ---------- */
+.btn-entrar { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convite { margin-bottom: 18px; border-color: var(--ouro); }
+.convite p { margin: 0; }
+.mensagem { min-height: 1.2em; margin: 4px 0 0; font-size: 15px; }
+.mensagem.erro { color: light-dark(#A1311F, #F0A08F); }
+.mensagem.ok { color: var(--titulo); font-weight: 600; }
+.rodape-form { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 14px; }
+.link { background: none; border: 0; padding: 8px 0; min-height: 44px; color: var(--titulo); font: 600 14px var(--fonte-texto); text-decoration: underline; cursor: pointer; }
+.janela .cartao { max-height: calc(100dvh - 32px); overflow-y: auto; }
+.membro-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.membro-linha .linha-botoes { margin-top: 0; }
+.membro-linha .botao { min-height: 40px; padding: 0 14px; font-size: 14px; }
+.selo-papel { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--ouro); color: var(--papel); font-size: 12px; font-weight: 700; vertical-align: 2px; }
+code { font-size: .92em; background: var(--papel); padding: 1px 5px; border-radius: 4px; }

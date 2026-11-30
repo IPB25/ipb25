@@ -94,6 +94,7 @@
     const prox = proximoCompromisso(igreja, boletim);
     const dataBoletim = paraData(boletim.data);
     return `
+      <div id="area-conta"></div>
       <div class="destaque">
         <div class="sobre">Próximo encontro</div>
         <h1>${esc(prox ? prox.nome : 'Culto Matinal')}</h1>
@@ -162,7 +163,6 @@
   function telaBoletim({ boletim }) {
     const d = paraData(boletim.data);
     const cultos = Object.keys(boletim.liturgia);
-    const hojeISO = new Date().toISOString().slice(0, 10);
     const posturas = { '*': 'Sentada', '**': 'De pé', '***': 'De joelhos' };
     const itemLiturgia = (t) => {
       const m = t.match(/^(\*{1,3})\s*(.*)$/);
@@ -204,21 +204,7 @@
         <ul class="etiquetas">${boletim.oracao.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
       </div>
 
-      ${boletim.escala ? `<div class="bloco">
-        <h2>${esc(boletim.escala.titulo)}</h2>
-        <table class="escala">
-          <thead><tr><th>Domingo</th><th>Manhã</th><th>Noite</th><th>Diáconos</th></tr></thead>
-          <tbody>
-            ${boletim.escala.domingos.map((s) => `
-              <tr class="${s.data === hojeISO ? 'hoje' : ''}">
-                <td data-l="Domingo">${ddmm(paraData(s.data))}</td>
-                <td data-l="Manhã">${esc(s.manha)}</td>
-                <td data-l="Noite">${esc(s.noite)}</td>
-                <td data-l="Diáconos">${s.diaconos.map(esc).join('<br>')}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
-      </div>` : ''}`;
+      <div class="bloco" id="area-escala"></div>`;
   }
 
   function telaFotos() {
@@ -239,6 +225,7 @@
 
   function telaMais({ igreja }) {
     return `
+      <div id="area-admin"></div>
       <h1>Nossa igreja</h1>
       <div class="bloco cartao">
         <div class="sobre">Endereço</div>
@@ -285,29 +272,258 @@
     window.scrollTo(0, 0);
   }
 
-  // ---------- Janela de login (demonstração) ----------
+  // ---------- Conta: login, cadastro e áreas restritas ----------
 
-  function montarLogin() {
-    const janela = document.createElement('div');
-    janela.className = 'janela';
-    janela.innerHTML = `
-      <form class="cartao" id="form-login">
-        <h2>Entrar</h2>
-        <p class="nota">Demonstração: o login de membros e administradores chega na próxima etapa.</p>
-        <label class="campo"><span>E-mail</span><input type="email" autocomplete="email" required></label>
-        <label class="campo"><span>Senha</span><input type="password" autocomplete="current-password" required></label>
+  let estado = { usuario: null, membro: null };
+  const aprovado = () => estado.membro && estado.membro.status === 'aprovado';
+  const ehAdmin = () => aprovado() && estado.membro.papel === 'admin';
+  const primeiroNome = () => ((estado.membro && estado.membro.nome) || (estado.usuario && estado.usuario.email) || '').split(/[ @]/)[0];
+
+  function htmlEscala(escala) {
+    const hojeISO = new Date().toISOString().slice(0, 10);
+    return `
+      <h2>${esc(escala.titulo)}</h2>
+      <table class="escala">
+        <thead><tr><th>Domingo</th><th>Manhã</th><th>Noite</th><th>Diáconos</th></tr></thead>
+        <tbody>
+          ${escala.domingos.map((s) => `
+            <tr class="${s.data === hojeISO ? 'hoje' : ''}">
+              <td data-l="Domingo">${ddmm(paraData(s.data))}</td>
+              <td data-l="Manhã">${esc(s.manha)}</td>
+              <td data-l="Noite">${esc(s.noite)}</td>
+              <td data-l="Diáconos">${(s.diaconos || []).map(esc).join('<br>')}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  const convite = (texto) => `
+    <div class="cartao convite">
+      <p>${texto}</p>
+      <div class="linha-botoes">
+        <button class="botao" type="button" data-abrir-conta="entrar">Entrar</button>
+        <button class="botao claro" type="button" data-abrir-conta="cadastro">Criar conta</button>
+      </div>
+    </div>`;
+
+  function renderAreaConta() {
+    const el = document.getElementById('area-conta');
+    if (!Conta.configurado) { el.innerHTML = ''; return; }
+    if (!estado.usuario) {
+      el.innerHTML = convite('É membro da igreja? Entre ou crie sua conta para ver fotos, escalas e muito mais.');
+    } else if (!estado.membro || estado.membro.status === 'pendente') {
+      el.innerHTML = `<div class="cartao convite"><div class="sobre">Olá, ${esc(primeiroNome())}!</div>
+        <p>Seu cadastro foi recebido e está aguardando a aprovação da liderança. Assim que for aprovado, as áreas de membros aparecem aqui.</p></div>`;
+    } else if (estado.membro.status === 'recusado') {
+      el.innerHTML = `<div class="cartao convite"><p>Seu cadastro não foi aprovado. Se achar que houve engano, fale com a secretaria da igreja.</p></div>`;
+    } else {
+      el.innerHTML = '';
+    }
+  }
+
+  async function renderEscala() {
+    const el = document.getElementById('area-escala');
+    if (!aprovado()) {
+      el.innerHTML = `<h2>Escalas</h2>` + (estado.usuario
+        ? '<div class="cartao"><p class="nota">As escalas aparecem aqui assim que seu cadastro for aprovado.</p></div>'
+        : convite('As escalas de pregadores e diáconos são visíveis só para membros.'));
+      return;
+    }
+    el.innerHTML = '<p class="nota">Carregando escala…</p>';
+    try {
+      const escala = await Conta.restrito('escala');
+      el.innerHTML = escala ? htmlEscala(escala) : '<h2>Escalas</h2><p class="nota">Nenhuma escala publicada ainda.</p>';
+    } catch { el.innerHTML = '<p class="nota">Não foi possível carregar a escala.</p>'; }
+  }
+
+  async function renderAdmin() {
+    const el = document.getElementById('area-admin');
+    if (!ehAdmin()) { el.innerHTML = ''; return; }
+    el.innerHTML = '<p class="nota">Carregando cadastros…</p>';
+    let membros;
+    try { membros = await Conta.listarMembros(); }
+    catch (e) { el.innerHTML = `<p class="nota">${esc(e.message)}</p>`; return; }
+
+    const linha = (m, botoes) => `
+      <li class="membro-linha">
+        <div><strong>${esc(m.nome || '(sem nome)')}</strong>
+          ${m.papel === 'admin' ? '<span class="selo-papel">admin</span>' : ''}
+          <div class="nota">${esc(m.email)}</div></div>
+        <div class="linha-botoes">${botoes}</div>
+      </li>`;
+    const btn = (acao, id, texto, claro) =>
+      `<button class="botao ${claro ? 'claro' : ''}" type="button" data-acao="${acao}" data-id="${esc(id)}">${texto}</button>`;
+
+    const pendentes = membros.filter((m) => m.status === 'pendente');
+    const aprovados = membros.filter((m) => m.status === 'aprovado');
+    const recusados = membros.filter((m) => m.status === 'recusado');
+
+    el.innerHTML = `
+      <h1>Administração</h1>
+      <div class="bloco">
+        <h2>Aguardando aprovação (${pendentes.length})</h2>
+        ${pendentes.length ? `<ul class="lista-simples cartao">${pendentes.map((m) =>
+          linha(m, btn('aprovar', m.id, 'Aprovar') + btn('recusar', m.id, 'Recusar', true))).join('')}</ul>`
+          : '<p class="nota">Nenhum cadastro novo.</p>'}
+      </div>
+      <div class="bloco">
+        <h2>Membros (${aprovados.length})</h2>
+        <ul class="lista-simples cartao">${aprovados.map((m) => linha(m,
+          m.id === estado.usuario.id ? '<span class="nota">você</span>'
+          : m.papel === 'admin' ? btn('tirar-admin', m.id, 'Remover admin', true)
+          : btn('dar-admin', m.id, 'Tornar admin', true))).join('')}</ul>
+      </div>
+      ${recusados.length ? `<div class="bloco"><h2>Recusados (${recusados.length})</h2>
+        <ul class="lista-simples cartao">${recusados.map((m) => linha(m, btn('aprovar', m.id, 'Aprovar', true))).join('')}</ul></div>` : ''}`;
+  }
+
+  async function acaoAdmin(e) {
+    const b = e.target.closest('[data-acao]');
+    if (!b) return;
+    const mudancas = {
+      'aprovar': { status: 'aprovado' },
+      'recusar': { status: 'recusado' },
+      'dar-admin': { papel: 'admin' },
+      'tirar-admin': { papel: 'membro' }
+    }[b.dataset.acao];
+    b.disabled = true;
+    try {
+      await Conta.alterarMembro(b.dataset.id, mudancas);
+      avisar('Cadastro atualizado');
+      renderAdmin();
+    } catch (erro) { b.disabled = false; avisar(erro.message); }
+  }
+
+  async function aoMudarConta(novo) {
+    estado = novo;
+    const btn = document.getElementById('btn-entrar');
+    btn.textContent = estado.usuario ? primeiroNome() || 'Conta' : 'Entrar';
+    if (novo.recuperandoSenha) abrirJanela('nova-senha');
+    renderAreaConta();
+    renderEscala();
+    renderAdmin();
+  }
+
+  // ----- Janela de conta (entrar, criar conta, esqueci a senha...) -----
+
+  const FORMULARIOS = {
+    'entrar': {
+      titulo: 'Entrar',
+      campos: [['email', 'E-mail', 'email', 'email'], ['senha', 'Senha', 'password', 'current-password']],
+      botao: 'Entrar',
+      rodape: `<button class="link" type="button" data-modo="esqueci">Esqueci a senha</button>
+               <button class="link" type="button" data-modo="cadastro">Ainda não tenho conta</button>`,
+      async enviar(d) { await Conta.entrar(d.email, d.senha); return { fechar: true, msg: 'Bem-vindo(a)!' }; }
+    },
+    'cadastro': {
+      titulo: 'Criar conta',
+      texto: 'Depois do cadastro, a liderança aprova seu acesso às áreas de membros.',
+      campos: [['nome', 'Nome completo', 'text', 'name'], ['email', 'E-mail', 'email', 'email'], ['senha', 'Senha (mínimo 6 caracteres)', 'password', 'new-password']],
+      botao: 'Criar conta',
+      rodape: `<button class="link" type="button" data-modo="entrar">Já tenho conta</button>`,
+      async enviar(d) {
+        const r = await Conta.cadastrar(d.nome.trim(), d.email, d.senha);
+        return r.precisaConfirmar
+          ? { texto: 'Quase lá! Enviamos um link para o seu e-mail. Confirme por ele e depois entre no app.' }
+          : { fechar: true, msg: 'Cadastro enviado para aprovação' };
+      }
+    },
+    'esqueci': {
+      titulo: 'Esqueci a senha',
+      texto: 'Informe seu e-mail e enviaremos um link para criar uma nova senha.',
+      campos: [['email', 'E-mail', 'email', 'email']],
+      botao: 'Enviar link',
+      rodape: `<button class="link" type="button" data-modo="entrar">Voltar</button>`,
+      async enviar(d) { await Conta.esqueciSenha(d.email); return { texto: 'Pronto! Confira seu e-mail (e a caixa de spam) e abra o link.' }; }
+    },
+    'nova-senha': {
+      titulo: 'Criar nova senha',
+      campos: [['senha', 'Nova senha (mínimo 6 caracteres)', 'password', 'new-password']],
+      botao: 'Salvar senha',
+      async enviar(d) { await Conta.definirNovaSenha(d.senha); return { fechar: true, msg: 'Senha alterada' }; }
+    }
+  };
+
+  let janela;
+  function abrirJanela(modo) {
+    const caixa = janela.querySelector('.cartao');
+    if (!Conta.configurado) {
+      caixa.innerHTML = `<h2>Login</h2><p>O login ainda não foi configurado. Cole a chave do Supabase no arquivo <code>js/config.js</code>.</p>
+        <div class="linha-botoes"><button class="botao claro" type="button" data-fechar>Fechar</button></div>`;
+    } else if (modo === 'conta') {
+      const m = estado.membro || {};
+      const situacao = { pendente: 'Aguardando aprovação', aprovado: 'Aprovado', recusado: 'Não aprovado' }[m.status] || 'Aguardando aprovação';
+      caixa.innerHTML = `<h2>${esc(m.nome || 'Minha conta')}</h2>
+        <p class="nota">${esc(estado.usuario.email)}</p>
+        <p>Situação: <strong>${situacao}</strong>${m.papel === 'admin' ? ' · Administrador(a)' : ''}</p>
         <div class="linha-botoes">
-          <button class="botao" type="submit">Entrar</button>
-          <button class="botao claro" type="button" id="fechar-login">Fechar</button>
+          <button class="botao" type="button" data-sair>Sair</button>
+          <button class="botao claro" type="button" data-modo="nova-senha">Trocar senha</button>
+          <button class="botao claro" type="button" data-fechar>Fechar</button>
+        </div>`;
+    } else {
+      const f = FORMULARIOS[modo];
+      caixa.innerHTML = `<form data-form="${modo}" novalidate>
+        <h2>${f.titulo}</h2>
+        ${f.texto ? `<p class="nota">${f.texto}</p>` : ''}
+        ${f.campos.map(([nome, rotulo, tipo, auto]) => `
+          <label class="campo"><span>${rotulo}</span>
+            <input name="${nome}" type="${tipo}" autocomplete="${auto}" required ${tipo === 'password' ? 'minlength="6"' : ''}></label>`).join('')}
+        <p class="mensagem" role="alert"></p>
+        <div class="linha-botoes">
+          <button class="botao" type="submit">${f.botao}</button>
+          <button class="botao claro" type="button" data-fechar>Fechar</button>
         </div>
+        ${f.rodape ? `<div class="rodape-form">${f.rodape}</div>` : ''}
       </form>`;
+    }
+    janela.classList.add('aberta');
+    const primeiro = caixa.querySelector('input');
+    if (primeiro) primeiro.focus();
+  }
+  const fecharJanela = () => janela.classList.remove('aberta');
+
+  function montarJanelaConta() {
+    janela = document.createElement('div');
+    janela.className = 'janela';
+    janela.innerHTML = '<div class="cartao" role="dialog" aria-modal="true"></div>';
     document.body.appendChild(janela);
-    const fechar = () => janela.classList.remove('aberta');
-    document.getElementById('btn-entrar').addEventListener('click', () => janela.classList.add('aberta'));
-    janela.querySelector('#fechar-login').addEventListener('click', fechar);
-    janela.addEventListener('click', (e) => { if (e.target === janela) fechar(); });
-    janela.querySelector('form').addEventListener('submit', (e) => {
-      e.preventDefault(); fechar(); avisar('Login disponível na próxima versão');
+
+    document.getElementById('btn-entrar').addEventListener('click', () => abrirJanela(estado.usuario ? 'conta' : 'entrar'));
+    document.addEventListener('click', (e) => {
+      const abrir = e.target.closest('[data-abrir-conta]');
+      if (abrir) abrirJanela(abrir.dataset.abrirConta);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharJanela(); });
+    document.getElementById('area-admin').addEventListener('click', acaoAdmin);
+
+    janela.addEventListener('click', async (e) => {
+      if (e.target === janela || e.target.closest('[data-fechar]')) return fecharJanela();
+      const modo = e.target.closest('[data-modo]');
+      if (modo) return abrirJanela(modo.dataset.modo);
+      if (e.target.closest('[data-sair]')) { await Conta.sair(); fecharJanela(); avisar('Você saiu da conta'); }
+    });
+
+    janela.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const msg = form.querySelector('.mensagem');
+      const botao = form.querySelector('[type=submit]');
+      const d = Object.fromEntries(new FormData(form));
+      // Validação simples antes de enviar
+      const vazio = [...form.querySelectorAll('input')].find((i) => !i.value.trim());
+      if (vazio) { msg.className = 'mensagem erro'; msg.textContent = 'Preencha todos os campos.'; vazio.focus(); return; }
+      if (d.senha !== undefined && d.senha.length < 6) { msg.className = 'mensagem erro'; msg.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+
+      botao.disabled = true; botao.textContent = 'Aguarde…'; msg.textContent = '';
+      try {
+        const r = await FORMULARIOS[form.dataset.form].enviar(d);
+        if (r.fechar) { fecharJanela(); if (r.msg) avisar(r.msg); }
+        else { msg.className = 'mensagem ok'; msg.textContent = r.texto; botao.remove(); }
+      } catch (erro) {
+        msg.className = 'mensagem erro'; msg.textContent = erro.message;
+        botao.disabled = false; botao.textContent = FORMULARIOS[form.dataset.form].botao;
+      }
     });
   }
 
@@ -352,7 +568,8 @@
       document.querySelectorAll('[data-painel]').forEach((p) => (p.hidden = p.dataset.painel !== b.dataset.culto));
     }));
 
-    montarLogin();
+    montarJanelaConta();
+    Conta.iniciar(aoMudarConta);
     mostrarTela();
     window.addEventListener('hashchange', mostrarTela);
   }

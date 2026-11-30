@@ -1,0 +1,86 @@
+/*
+  conta.js — tudo o que conversa com o Supabase (login e dados restritos).
+  O app.js usa estas funções através de window.Conta.
+*/
+{
+  const cfg = window.CONFIG_SUPABASE || {};
+  const configurado = Boolean(window.supabase && cfg.url && cfg.chave && !cfg.chave.startsWith('COLE_AQUI'));
+  const sb = configurado ? window.supabase.createClient(cfg.url, cfg.chave) : null;
+
+  // Endereço para onde o link de "esqueci a senha" deve voltar
+  const enderecoDoApp = location.origin + location.pathname;
+
+  // Traduz as mensagens de erro mais comuns do Supabase
+  function traduzir(erro) {
+    const m = (erro && erro.message) || String(erro);
+    if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
+    if (/Email not confirmed/i.test(m)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
+    if (/already registered|already exists/i.test(m)) return 'Este e-mail já tem cadastro. Tente entrar ou use “Esqueci a senha”.';
+    if (/Password should be at least/i.test(m)) return 'A senha precisa ter pelo menos 6 caracteres.';
+    if (/rate limit|too many/i.test(m)) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
+    if (/valid email|invalid.*email/i.test(m)) return 'Confira o e-mail digitado.';
+    if (/Failed to fetch|NetworkError/i.test(m)) return 'Sem conexão com a internet.';
+    return m;
+  }
+  const exigir = (r) => { if (r.error) throw new Error(traduzir(r.error)); return r.data; };
+
+  window.Conta = {
+    configurado,
+
+    // Avisa o app sempre que a pessoa entra, sai ou abre um link de nova senha
+    iniciar(aoMudar) {
+      if (!sb) { aoMudar({ usuario: null, membro: null }); return; }
+      sb.auth.onAuthStateChange((evento, sessao) => {
+        // Pequeno atraso recomendado pelo Supabase antes de fazer outras consultas
+        setTimeout(async () => {
+          const usuario = sessao ? sessao.user : null;
+          const membro = usuario ? await this.meuCadastro(usuario.id) : null;
+          aoMudar({ usuario, membro, recuperandoSenha: evento === 'PASSWORD_RECOVERY' });
+        }, 0);
+      });
+    },
+
+    async meuCadastro(id) {
+      const { data } = await sb.from('membros').select('*').eq('id', id).maybeSingle();
+      return data;
+    },
+
+    async entrar(email, senha) {
+      exigir(await sb.auth.signInWithPassword({ email, password: senha }));
+    },
+
+    async cadastrar(nome, email, senha) {
+      const dados = exigir(await sb.auth.signUp({
+        email, password: senha,
+        options: { data: { nome }, emailRedirectTo: enderecoDoApp }
+      }));
+      // Se a confirmação de e-mail estiver ligada, ainda não há sessão
+      return { precisaConfirmar: !dados.session };
+    },
+
+    async esqueciSenha(email) {
+      exigir(await sb.auth.resetPasswordForEmail(email, { redirectTo: enderecoDoApp }));
+    },
+
+    async definirNovaSenha(senha) {
+      exigir(await sb.auth.updateUser({ password: senha }));
+    },
+
+    async sair() { await sb.auth.signOut(); },
+
+    // Conteúdo só para membros aprovados (escala, aniversários...)
+    async restrito(chave) {
+      const { data } = await sb.from('conteudo_restrito').select('dados').eq('chave', chave).maybeSingle();
+      return data ? data.dados : null;
+    },
+
+    // Funções de administrador
+    async listarMembros() {
+      return exigir(await sb.from('membros').select('*').order('criado_em', { ascending: false }));
+    },
+
+    async alterarMembro(id, mudancas) {
+      exigir(await sb.from('membros').update(mudancas).eq('id', id));
+    }
+  };
+}

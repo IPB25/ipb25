@@ -21,6 +21,8 @@ Para ver como fica no celular: no navegador, aperte **F12** e clique no ícone d
 | `index.html` | Estrutura do app: cabeçalho, telas e barra de abas |
 | `css/estilo.css` | Visual: cores, fontes, espaçamentos |
 | `js/app.js` | Lógica: lê os dados e monta cada tela |
+| `js/conta.js` e `js/config.js` | Login e conexão com o Supabase |
+| `supabase/` | Comandos SQL para colar no Supabase |
 | `dados/igreja.json` | Informações fixas: endereço, Pix, programação, conselho |
 | `dados/boletim.json` | **O boletim da semana** — é o arquivo que muda todo domingo |
 | `manifest.json` | Nome, ícone e cores usados quando o app é instalado |
@@ -48,3 +50,12 @@ Na próxima etapa isso vai ser feito por uma tela de administrador, sem mexer em
 2. Login de membros e administradores (Supabase)
 3. Fotos com envio pelos membros e aprovação pelos admins (Google Drive)
 4. Bíblia, hinário, sociedades internas, aniversariantes, escalas
+
+## Login (Supabase)
+
+- `js/config.js`: endereço do projeto e chave **publishable** (pública).
+- `js/conta.js`: funções que falam com o Supabase (entrar, cadastrar, aprovar…).
+- `supabase/01-login-e-membros.sql`: cria a tabela de membros, as regras de segurança e a escala restrita. Rode uma vez no **SQL Editor** do Supabase.
+- `supabase/02-primeiro-admin.sql`: transforma a sua conta na primeira administradora (rode depois de se cadastrar pelo app).
+
+Fluxo: a pessoa cria conta → fica "aguardando aprovação" → um admin aprova em **Mais → Administração** → ela passa a ver as áreas de membros (por enquanto, a escala no Boletim).
