@@ -57,11 +57,12 @@
   async function carregarDados() {
     // Na prévia publicada os dados já vêm embutidos; no projeto, lemos os arquivos .json
     if (window.DADOS_EMBUTIDOS) return window.DADOS_EMBUTIDOS;
-    const [igreja, boletim] = await Promise.all([
+    const [igreja, boletim, privacidade] = await Promise.all([
       fetch('dados/igreja.json').then((r) => r.json()),
-      fetch('dados/boletim.json').then((r) => r.json())
+      fetch('dados/boletim.json').then((r) => r.json()),
+      fetch('dados/privacidade.json').then((r) => r.json())
     ]);
-    return { igreja, boletim };
+    return { igreja, boletim, privacidade };
   }
 
   // Calcula a próxima data de um item da programação semanal
@@ -255,26 +256,65 @@
         </ul>
       </div>
       <div class="bloco cartao">
+        <div class="sobre">Seus dados</div>
+        <p>Saiba como a igreja cuida dos seus dados e das suas fotos.</p>
+        <div class="linha-botoes"><a class="botao claro" href="#privacidade">Política de Privacidade</a></div>
+      </div>
+      <div class="bloco cartao">
         <div class="sobre">Instale no seu celular</div>
         <p><strong>iPhone:</strong> abra no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
         <p><strong>Android:</strong> abra no Chrome, toque nos três pontinhos e depois em “Instalar app”.</p>
       </div>`;
   }
 
+  function telaPrivacidade(p) {
+    const lista = (itens) => itens ? `<ul>${itens.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : '';
+    return `
+      <div class="sobre">Versão de ${esc(p.atualizada)}</div>
+      <h1>Política de Privacidade e uso de imagem</h1>
+      ${p.aviso ? `<p class="nota">${esc(p.aviso)}</p>` : ''}
+      <div class="bloco cartao resumo">
+        <h3>Em resumo</h3>${lista(p.resumo)}
+      </div>
+      <div class="politica">
+        ${p.secoes.map((sec) => `
+          <h2>${esc(sec.titulo)}</h2>
+          ${sec.lista ? lista(sec.lista) : ''}
+          ${(sec.texto || []).map((t) => `<p>${esc(t)}</p>`).join('')}`).join('')}
+      </div>
+      <div class="linha-botoes"><a class="botao claro" href="#mais">Voltar</a></div>`;
+  }
+
   // ---------- Navegação ----------
 
-  const TELAS = ['inicio', 'agenda', 'boletim', 'fotos', 'mais'];
+  const TELAS = ['inicio', 'agenda', 'boletim', 'fotos', 'mais', 'privacidade'];
   function mostrarTela() {
     const atual = TELAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
     TELAS.forEach((id) => document.getElementById(id).classList.toggle('ativa', id === atual));
     document.querySelectorAll('.abas a').forEach((a) =>
-      a.dataset.aba === atual ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+      a.dataset.aba === (atual === 'privacidade' ? 'mais' : atual) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     window.scrollTo(0, 0);
+    // Quem ainda não respondeu ao termo volta a ver o pop-up ao sair da Política
+    if (atual !== 'privacidade' && precisaConsentimento()) abrirJanela('consentimento');
   }
 
   // ---------- Conta: login, cadastro e áreas restritas ----------
 
   let estado = { usuario: null, membro: null };
+  let VERSAO_TERMO = '';
+  const precisaConsentimento = () => estado.usuario && estado.membro && estado.membro.termo_versao !== VERSAO_TERMO;
+
+  // Caixas de autorização (usadas no cadastro, no pop-up e em "Minha conta")
+  const caixasConsentimento = (app, redes, pedirPolitica) => `
+    <fieldset class="consentimento">
+      ${pedirPolitica ? `<label class="caixa obrigatoria"><input type="checkbox" name="privacidade" required>
+        <span>Li e aceito a <a href="#privacidade" data-ver-politica>Política de Privacidade</a> <em>(obrigatório)</em></span></label>` : ''}
+      <label class="caixa"><input type="checkbox" name="imagem_app" ${app ? 'checked' : ''}>
+        <span><strong>Fotos no app:</strong> autorizo o uso da minha imagem nas fotos internas do app, visíveis só para membros <em>(opcional)</em></span></label>
+      <label class="caixa"><input type="checkbox" name="imagem_redes" ${redes ? 'checked' : ''}>
+        <span><strong>Redes sociais:</strong> autorizo o uso da minha imagem nas redes sociais e na divulgação da igreja <em>(opcional)</em></span></label>
+      <p class="nota">Você pode mudar essas escolhas quando quiser em “Minha conta”.</p>
+    </fieldset>`;
   const aprovado = () => estado.membro && estado.membro.status === 'aprovado';
   const ehAdmin = () => aprovado() && estado.membro.papel === 'admin';
   const primeiroNome = () => ((estado.membro && estado.membro.nome) || (estado.usuario && estado.usuario.email) || '').split(/[ @]/)[0];
@@ -373,6 +413,16 @@
           : m.papel === 'admin' ? btn('tirar-admin', m.id, 'Remover admin', true)
           : btn('dar-admin', m.id, 'Tornar admin', true))).join('')}</ul>
       </div>
+      <div class="bloco">
+        <h2>Autorizações de imagem</h2>
+        <p class="nota">Antes de aprovar ou publicar fotos, confira quem <strong>não</strong> autorizou.</p>
+        ${[['imagem_redes', 'Não autorizaram redes sociais'], ['imagem_app', 'Não autorizaram fotos no app']].map(([campo, titulo]) => {
+          const lista = aprovados.filter((m) => !m[campo]);
+          return `<details><summary>${titulo} (${lista.length})</summary>
+            ${lista.length ? `<ul class="lista-simples">${lista.map((m) => `<li>${esc(m.nome || m.email)}${m.termo_versao ? '' : ' <span class="nota">· ainda não respondeu</span>'}</li>`).join('')}</ul>` : '<p>Todos autorizaram.</p>'}
+          </details>`;
+        }).join('')}
+      </div>
       ${recusados.length ? `<div class="bloco"><h2>Recusados (${recusados.length})</h2>
         <ul class="lista-simples cartao">${recusados.map((m) => linha(m, btn('aprovar', m.id, 'Aprovar', true))).join('')}</ul></div>` : ''}`;
   }
@@ -399,6 +449,7 @@
     const btn = document.getElementById('btn-entrar');
     btn.textContent = estado.usuario ? primeiroNome() || 'Conta' : 'Entrar';
     if (novo.recuperandoSenha) abrirJanela('nova-senha');
+    else if (precisaConsentimento()) abrirJanela('consentimento');
     renderAreaConta();
     renderEscala();
     renderAdmin();
@@ -420,9 +471,11 @@
       texto: 'Depois do cadastro, a liderança aprova seu acesso às áreas de membros.',
       campos: [['nome', 'Nome completo', 'text', 'name'], ['email', 'E-mail', 'email', 'email'], ['senha', 'Senha (mínimo 6 caracteres)', 'password', 'new-password']],
       botao: 'Criar conta',
+      extra: () => caixasConsentimento(false, false, true),
       rodape: `<button class="link" type="button" data-modo="entrar">Já tenho conta</button>`,
       async enviar(d) {
-        const r = await Conta.cadastrar(d.nome.trim(), d.email, d.senha);
+        const r = await Conta.cadastrar(d.nome.trim(), d.email, d.senha,
+          { imagem_app: Boolean(d.imagem_app), imagem_redes: Boolean(d.imagem_redes), termo_versao: VERSAO_TERMO });
         return r.precisaConfirmar
           ? { texto: 'Quase lá! Enviamos um link para o seu e-mail. Confirme por ele e depois entre no app.' }
           : { fechar: true, msg: 'Cadastro enviado para aprovação' };
@@ -436,6 +489,19 @@
       rodape: `<button class="link" type="button" data-modo="entrar">Voltar</button>`,
       async enviar(d) { await Conta.esqueciSenha(d.email); return { texto: 'Pronto! Confira seu e-mail (e a caixa de spam) e abra o link.' }; }
     },
+    'consentimento': {
+      titulo: 'Privacidade e uso de imagem',
+      texto: 'Para proteger seus dados conforme a LGPD, confirme a Política de Privacidade e escolha se autoriza o uso da sua imagem.',
+      campos: [],
+      extra: () => caixasConsentimento(estado.membro && estado.membro.imagem_app, estado.membro && estado.membro.imagem_redes,
+        precisaConsentimento()),
+      botao: 'Salvar escolhas',
+      async enviar(d) {
+        estado.membro = await Conta.registrarConsentimento(Boolean(d.imagem_app), Boolean(d.imagem_redes), VERSAO_TERMO);
+        renderAdmin();
+        return { fechar: true, msg: 'Escolhas salvas' };
+      }
+    },
     'nova-senha': {
       titulo: 'Criar nova senha',
       campos: [['senha', 'Nova senha (mínimo 6 caracteres)', 'password', 'new-password']],
@@ -445,8 +511,10 @@
   };
 
   let janela;
+  let obrigatoria = false;   // o pop-up de consentimento não pode ser fechado sem responder
   function abrirJanela(modo) {
     const caixa = janela.querySelector('.cartao');
+    obrigatoria = modo === 'consentimento' && precisaConsentimento();
     if (!Conta.configurado) {
       caixa.innerHTML = `<h2>Login</h2><p>O login ainda não foi configurado. Cole a chave do Supabase no arquivo <code>js/config.js</code>.</p>
         <div class="linha-botoes"><button class="botao claro" type="button" data-fechar>Fechar</button></div>`;
@@ -456,6 +524,12 @@
       caixa.innerHTML = `<h2>${esc(m.nome || 'Minha conta')}</h2>
         <p class="nota">${esc(estado.usuario.email)}</p>
         <p>Situação: <strong>${situacao}</strong>${m.papel === 'admin' ? ' · Administrador(a)' : ''}</p>
+        <div class="cartao autorizacoes">
+          <div class="sobre">Uso da minha imagem</div>
+          <p>Fotos no app: <strong>${m.imagem_app ? 'autorizado' : 'não autorizado'}</strong><br>
+             Redes sociais: <strong>${m.imagem_redes ? 'autorizado' : 'não autorizado'}</strong></p>
+          <button class="botao claro" type="button" data-modo="consentimento">Alterar autorizações</button>
+        </div>
         <div class="linha-botoes">
           <button class="botao" type="button" data-sair>Sair</button>
           <button class="botao claro" type="button" data-modo="nova-senha">Trocar senha</button>
@@ -469,10 +543,12 @@
         ${f.campos.map(([nome, rotulo, tipo, auto]) => `
           <label class="campo"><span>${rotulo}</span>
             <input name="${nome}" type="${tipo}" autocomplete="${auto}" required ${tipo === 'password' ? 'minlength="6"' : ''}></label>`).join('')}
+        ${f.extra ? f.extra() : ''}
         <p class="mensagem" role="alert"></p>
         <div class="linha-botoes">
           <button class="botao" type="submit">${f.botao}</button>
-          <button class="botao claro" type="button" data-fechar>Fechar</button>
+          ${obrigatoria ? '<button class="botao claro" type="button" data-sair>Sair da conta</button>'
+            : '<button class="botao claro" type="button" data-fechar>Fechar</button>'}
         </div>
         ${f.rodape ? `<div class="rodape-form">${f.rodape}</div>` : ''}
       </form>`;
@@ -481,7 +557,7 @@
     const primeiro = caixa.querySelector('input');
     if (primeiro) primeiro.focus();
   }
-  const fecharJanela = () => janela.classList.remove('aberta');
+  const fecharJanela = (forcar) => { if (!obrigatoria || forcar === true) janela.classList.remove('aberta'); };
 
   function montarJanelaConta() {
     janela = document.createElement('div');
@@ -501,7 +577,8 @@
       if (e.target === janela || e.target.closest('[data-fechar]')) return fecharJanela();
       const modo = e.target.closest('[data-modo]');
       if (modo) return abrirJanela(modo.dataset.modo);
-      if (e.target.closest('[data-sair]')) { await Conta.sair(); fecharJanela(); avisar('Você saiu da conta'); }
+      if (e.target.closest('[data-ver-politica]')) { obrigatoria = false; fecharJanela(true); return; }
+      if (e.target.closest('[data-sair]')) { await Conta.sair(); obrigatoria = false; fecharJanela(true); avisar('Você saiu da conta'); }
     });
 
     janela.addEventListener('submit', async (e) => {
@@ -511,14 +588,16 @@
       const botao = form.querySelector('[type=submit]');
       const d = Object.fromEntries(new FormData(form));
       // Validação simples antes de enviar
-      const vazio = [...form.querySelectorAll('input')].find((i) => !i.value.trim());
+      const vazio = [...form.querySelectorAll('input:not([type=checkbox])')].find((i) => !i.value.trim());
       if (vazio) { msg.className = 'mensagem erro'; msg.textContent = 'Preencha todos os campos.'; vazio.focus(); return; }
+      const politica = form.querySelector('input[name=privacidade]');
+      if (politica && !politica.checked) { msg.className = 'mensagem erro'; msg.textContent = 'Para continuar, é preciso aceitar a Política de Privacidade.'; politica.focus(); return; }
       if (d.senha !== undefined && d.senha.length < 6) { msg.className = 'mensagem erro'; msg.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
 
       botao.disabled = true; botao.textContent = 'Aguarde…'; msg.textContent = '';
       try {
         const r = await FORMULARIOS[form.dataset.form].enviar(d);
-        if (r.fechar) { fecharJanela(); if (r.msg) avisar(r.msg); }
+        if (r.fechar) { obrigatoria = false; fecharJanela(true); if (r.msg) avisar(r.msg); }
         else { msg.className = 'mensagem ok'; msg.textContent = r.texto; botao.remove(); }
       } catch (erro) {
         msg.className = 'mensagem erro'; msg.textContent = erro.message;
@@ -545,6 +624,8 @@
     document.getElementById('boletim').innerHTML = telaBoletim(dados);
     document.getElementById('fotos').innerHTML = telaFotos();
     document.getElementById('mais').innerHTML = telaMais(dados);
+    document.getElementById('privacidade').innerHTML = telaPrivacidade(dados.privacidade);
+    VERSAO_TERMO = dados.privacidade.versao;
 
     // Botões de copiar
     document.addEventListener('click', (e) => {

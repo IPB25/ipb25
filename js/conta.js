@@ -34,6 +34,7 @@
         // Pequeno atraso recomendado pelo Supabase antes de fazer outras consultas
         setTimeout(async () => {
           const usuario = sessao ? sessao.user : null;
+          this._idAtual = usuario ? usuario.id : null;
           const membro = usuario ? await this.meuCadastro(usuario.id) : null;
           aoMudar({ usuario, membro, recuperandoSenha: evento === 'PASSWORD_RECOVERY' });
         }, 0);
@@ -49,10 +50,11 @@
       exigir(await sb.auth.signInWithPassword({ email, password: senha }));
     },
 
-    async cadastrar(nome, email, senha) {
+    // consentimento = { imagem_app, imagem_redes, termo_versao } (aceite da Política já confirmado na tela)
+    async cadastrar(nome, email, senha, consentimento) {
       const dados = exigir(await sb.auth.signUp({
         email, password: senha,
-        options: { data: { nome }, emailRedirectTo: enderecoDoApp }
+        options: { data: { nome, aceite_privacidade: true, ...consentimento }, emailRedirectTo: enderecoDoApp }
       }));
       // Se a confirmação de e-mail estiver ligada, ainda não há sessão
       return { precisaConfirmar: !dados.session };
@@ -67,6 +69,12 @@
     },
 
     async sair() { await sb.auth.signOut(); },
+
+    // Registra (ou muda) as autorizações de imagem da própria pessoa
+    async registrarConsentimento(imagemApp, imagemRedes, versao) {
+      exigir(await sb.rpc('registrar_consentimento', { p_imagem_app: imagemApp, p_imagem_redes: imagemRedes, p_versao: versao }));
+      if (this._idAtual) return this.meuCadastro(this._idAtual);
+    },
 
     // Conteúdo só para membros aprovados (escala, aniversários...)
     async restrito(chave) {

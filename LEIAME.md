@@ -59,3 +59,12 @@ Na próxima etapa isso vai ser feito por uma tela de administrador, sem mexer em
 - `supabase/02-primeiro-admin.sql`: transforma a sua conta na primeira administradora (rode depois de se cadastrar pelo app).
 
 Fluxo: a pessoa cria conta → fica "aguardando aprovação" → um admin aprova em **Mais → Administração** → ela passa a ver as áreas de membros (por enquanto, a escala no Boletim).
+
+## Privacidade e uso de imagem (LGPD)
+
+- `dados/privacidade.json`: texto da Política de Privacidade (baseado na cartilha de LGPD da IPB). Ao mudar o texto de forma importante, troque o campo `versao`: todos os membros verão o pop-up de novo para confirmar.
+- `supabase/03-consentimento-imagem.sql`: cria as colunas de autorização, o histórico de consentimentos e a função que registra as escolhas.
+- No cadastro: aceite obrigatório da Política + duas autorizações opcionais (fotos no app / redes sociais).
+- Quem já tinha conta vê um pop-up no próximo acesso.
+- Admins veem em **Mais → Administração → Autorizações de imagem** quem não autorizou.
+- Imagens de crianças e adolescentes: usar termo em papel assinado pelos responsáveis (Anexo II da cartilha da IPB).

@@ -1,0 +1,87 @@
+{
+  "versao": "2026-11-30",
+  "atualizada": "30 de novembro de 2026",
+  "aviso": "Rascunho para revisão do Conselho.",
+  "resumo": [
+    "Usamos seus dados só para as atividades da igreja. Não vendemos nem repassamos seus dados.",
+    "O uso da sua imagem é opcional e você pode mudar de ideia quando quiser, pelo app.",
+    "Fotos de crianças e adolescentes só com autorização dos pais ou responsáveis."
+  ],
+  "secoes": [
+    {
+      "titulo": "1. Quem cuida dos seus dados",
+      "texto": [
+        "Igreja Presbiteriana 25 de Agosto, CNPJ 28.776.854/0001-83, Rua Marechal Deodoro, 337 – 25 de Agosto, Duque de Caxias/RJ.",
+        "Contato para qualquer assunto sobre seus dados ou suas fotos: ipb25deagosto.midia@gmail.com.",
+        "A Igreja Presbiteriana do Brasil (IPB) também mantém um canal de atendimento ao titular de dados: privacidade@ipb.org.br."
+      ]
+    },
+    {
+      "titulo": "2. Quais dados o app guarda",
+      "lista": [
+        "Nome e e-mail informados no cadastro.",
+        "Senha, guardada de forma criptografada (nem a liderança consegue vê-la).",
+        "Situação do cadastro (aguardando, aprovado) e se a pessoa é administradora.",
+        "Suas autorizações de imagem, com data e versão deste termo.",
+        "Fotos de eventos enviadas pelos membros."
+      ],
+      "texto": [
+        "Fazer parte de uma igreja revela convicção religiosa, que a LGPD considera um dado sensível. Por isso o acesso ao app é restrito e pedimos seu consentimento de forma destacada."
+      ]
+    },
+    {
+      "titulo": "3. Para que usamos",
+      "lista": [
+        "Permitir o acesso às áreas de membros (fotos, escalas, informações internas).",
+        "Comunicar a agenda, os avisos e as atividades da igreja.",
+        "Organizar escalas e ministérios."
+      ]
+    },
+    {
+      "titulo": "4. Uso da sua imagem",
+      "texto": [
+        "Você pode autorizar, separadamente e de forma gratuita: (a) o uso da sua imagem nas fotos internas do app, visíveis apenas para membros aprovados; e (b) o uso da sua imagem nas redes sociais e no material de divulgação da igreja.",
+        "As duas autorizações são opcionais. Não autorizar não impede o uso do app.",
+        "Você pode mudar suas escolhas a qualquer momento em “Minha conta”. Se retirar a autorização, deixaremos de usar sua imagem e retiraremos as fotos já publicadas no app e nas redes da igreja sempre que você pedir.",
+        "Nos cultos e eventos pode haver fotos e transmissões do ambiente em geral. Avisaremos com antecedência e evitaremos destacar uma pessoa sem a autorização dela."
+      ]
+    },
+    {
+      "titulo": "5. Crianças e adolescentes",
+      "texto": [
+        "Imagens de menores de 18 anos só são publicadas com autorização específica de pelo menos um dos pais ou responsáveis, registrada em termo próprio, e sempre no melhor interesse da criança ou do adolescente."
+      ]
+    },
+    {
+      "titulo": "6. Quem tem acesso",
+      "texto": [
+        "Apenas os administradores designados pela liderança da igreja, e só para as atividades da igreja. Não publicamos endereço, telefone, profissão ou dados de familiares dos membros em boletins ou redes sociais.",
+        "Para funcionar, o app usa serviços de tecnologia que guardam os dados em nosso nome: Supabase (cadastros e login), Google Drive (fotos) e GitHub (hospedagem do app, sem dados pessoais). Não vendemos nem compartilhamos seus dados com outras finalidades."
+      ]
+    },
+    {
+      "titulo": "7. Seus direitos",
+      "lista": [
+        "Confirmar se tratamos seus dados e ter acesso a eles.",
+        "Corrigir dados incompletos ou desatualizados.",
+        "Pedir a exclusão do seu cadastro e das suas fotos.",
+        "Retirar o consentimento a qualquer momento."
+      ],
+      "texto": [
+        "Para exercer esses direitos, escreva para ipb25deagosto.midia@gmail.com."
+      ]
+    },
+    {
+      "titulo": "8. Por quanto tempo guardamos",
+      "texto": [
+        "Enquanto sua conta estiver ativa ou enquanto for necessário para as finalidades acima. Ao pedir a exclusão, apagamos seus dados, exceto o que a lei nos obrigar a manter."
+      ]
+    },
+    {
+      "titulo": "9. Mudanças neste termo",
+      "texto": [
+        "Se este termo mudar, avisaremos no app e pediremos sua confirmação novamente."
+      ]
+    }
+  ]
+}

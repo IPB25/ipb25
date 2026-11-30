@@ -224,3 +224,16 @@ details p { margin: 8px 0 0; color: var(--tinta-suave); }
 .membro-linha .botao { min-height: 40px; padding: 0 14px; font-size: 14px; }
 .selo-papel { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--ouro); color: var(--papel); font-size: 12px; font-weight: 700; vertical-align: 2px; }
 code { font-size: .92em; background: var(--papel); padding: 1px 5px; border-radius: 4px; }
+
+/* ---------- Privacidade e consentimento ---------- */
+.consentimento { border: 0; padding: 0; margin: 14px 0 0; }
+.caixa { display: flex; gap: 12px; align-items: flex-start; padding: 12px; margin-bottom: 8px; border: 1px solid var(--linha); border-radius: 12px; background: var(--papel); cursor: pointer; font-size: 15px; line-height: 1.45; }
+.caixa input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--verde); }
+.caixa em { color: var(--tinta-suave); font-style: normal; font-size: 13px; }
+.caixa.obrigatoria { border-color: var(--ouro); }
+.autorizacoes { margin: 14px 0 4px; background: var(--papel); }
+.autorizacoes p { margin-bottom: 10px; }
+.resumo ul, .politica ul { padding-left: 1.2em; margin: 8px 0 12px; }
+.resumo li, .politica li { margin-bottom: 6px; }
+.politica h2 { font-size: 21px; margin: 26px 0 8px; }
+.politica p { color: var(--tinta); }
