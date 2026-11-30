@@ -461,3 +461,6 @@ code { font-size: .92em; background: var(--papel); padding: 1px 5px; border-radi
 .cabeca-edicao .campo { margin: 0; max-width: 220px; }
 .campos-escala { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 14px; }
 @media (min-width: 900px) { #escalas { max-width: 900px; } }
+.contato { margin: 14px 0 0; }
+.rodape-inicio { margin: 32px 0 8px; text-align: center; font-size: 14px; }
+.rodape-inicio a { color: var(--tinta-suave); }

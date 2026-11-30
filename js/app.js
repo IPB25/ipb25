@@ -88,7 +88,7 @@
       const [h, m] = c.hora.split(':').map(Number);
       return minutos >= h * 60 + m - 10 && minutos <= h * 60 + m + 120;
     });
-    const horas = cultos.map((c) => c.hora.replace(':00', 'h').replace(':', 'h')).join(' e às ');
+    const horas = cultos.map((c) => c.hora.replace(/^0/, '').replace(':00', 'h').replace(':', 'h')).join(' e às ');
     return `
       <a class="ao-vivo ${acontecendo ? 'agora' : ''}" href="${esc(canal.url.replace(/\/$/, ''))}/live" target="_blank" rel="noopener">
         <span class="ponto" aria-hidden="true"></span>
@@ -169,6 +169,26 @@
         </div>
       </div>
       <div class="duas-col alinhada">
+        ${(boletim.oracao || []).length ? `<div class="bloco">
+          <h2>Ore conosco</h2>
+          <div class="cartao">
+            <p class="nota">Motivos de oração desta semana</p>
+            <ul class="etiquetas">${boletim.oracao.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
+          </div>
+        </div>` : ''}
+        <div class="bloco">
+          <h2>Onde estamos</h2>
+          <div class="cartao">
+            <p>${esc(igreja.endereco)}</p>
+            <div class="linha-botoes">
+              <a class="botao" href="${esc(igreja.mapa)}" target="_blank" rel="noopener">Como chegar</a>
+              <button class="botao claro" type="button" data-copiar="${esc(igreja.endereco)}">Copiar endereço</button>
+            </div>
+            <p class="nota contato">E-mail: <a href="mailto:${esc(igreja.email)}">${esc(igreja.email)}</a><br>${esc(igreja.vinculo)}</p>
+          </div>
+        </div>
+      </div>
+      <div class="duas-col alinhada">
         <div class="bloco">
           <h2>Dízimos e ofertas</h2>
           <div class="cartao">
@@ -182,7 +202,8 @@
           <h2>Siga a igreja</h2>
           ${htmlRedes(igreja)}
         </div>
-      </div>`;
+      </div>
+      <p class="rodape-inicio"><a href="#privacidade">Política de Privacidade</a></p>`;
   }
 
   // Programação semanal agrupada por dia (usada no Início e na Agenda)
@@ -337,50 +358,28 @@
   function telaMais({ igreja }) {
     return `
       <div id="area-admin"></div>
-      <h1>Nossa igreja</h1>
-      <div class="grade-cartoes">
-      <div class="bloco cartao">
-        <div class="sobre">Endereço</div>
-        <p>${esc(igreja.endereco)}</p>
-        <div class="linha-botoes">
-          <a class="botao" href="${esc(igreja.mapa)}" target="_blank" rel="noopener">Como chegar</a>
-          <button class="botao claro" type="button" data-copiar="${esc(igreja.endereco)}">Copiar endereço</button>
+      <div id="mais-membros" hidden>
+        <h1>Nossa igreja</h1>
+        <div class="grade-cartoes">
+          <div class="bloco">
+            <h2>Conselho</h2>
+            <ul class="lista-simples cartao">${igreja.conselho.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+          </div>
+          <div class="bloco">
+            <h2>Junta Diaconal</h2>
+            <ul class="lista-simples cartao">${igreja.juntaDiaconal.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+          </div>
+          <div class="bloco cartao">
+            <div class="sobre">Seus dados</div>
+            <p>Saiba como a igreja cuida dos seus dados e das suas fotos.</p>
+            <div class="linha-botoes"><a class="botao claro" href="#privacidade">Política de Privacidade</a></div>
+          </div>
         </div>
       </div>
-      <div class="bloco cartao">
-        <div class="sobre">E-mail</div>
-        <p><a href="mailto:${esc(igreja.email)}">${esc(igreja.email)}</a></p>
-        <p class="nota">${esc(igreja.vinculo)}</p>
-      </div>
-      <div class="bloco">
-        <h2>Conselho</h2>
-        <ul class="lista-simples cartao">${igreja.conselho.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
-      </div>
-      <div class="bloco">
-        <h2>Junta Diaconal</h2>
-        <ul class="lista-simples cartao">${igreja.juntaDiaconal.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
-      </div>
-      <div class="bloco">
-        <h2>Em breve</h2>
-        <ul class="etiquetas">
-          <li>Bíblia</li><li>Hinário</li><li>Sociedades internas</li><li>Aniversariantes</li><li>Escala da EBD</li><li>Pedidos de oração</li>
-        </ul>
-      </div>
-      <div class="bloco">
-        <h2>Redes sociais</h2>
-        ${htmlRedes(igreja)}
-      </div>
-      <div class="bloco cartao">
-        <div class="sobre">Seus dados</div>
-        <p>Saiba como a igreja cuida dos seus dados e das suas fotos.</p>
-        <div class="linha-botoes"><a class="botao claro" href="#privacidade">Política de Privacidade</a></div>
-      </div>
-      <div class="bloco cartao">
-        <div class="sobre">Instale no seu celular</div>
-        <p><strong>iPhone:</strong> abra no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
-        <p><strong>Android:</strong> abra no Chrome, toque nos três pontinhos e depois em “Instalar app”.</p>
-        <p><strong>Computador:</strong> no Chrome ou Edge, clique no ícone de instalar na barra de endereço.</p>
-      </div>
+      <div id="mais-convite">
+        <h1>Nossa igreja</h1>
+        <div class="cartao convite"><p>Esta área é só para membros. Entre na sua conta para ver.</p>
+          <div class="linha-botoes"><button class="botao" type="button" data-abrir-conta="entrar">Entrar</button></div></div>
       </div>`;
   }
 
@@ -399,7 +398,7 @@
           ${sec.lista ? lista(sec.lista) : ''}
           ${(sec.texto || []).map((t) => `<p>${esc(t)}</p>`).join('')}`).join('')}
       </div>
-      <div class="linha-botoes"><a class="botao claro" href="#mais">Voltar</a></div>`;
+      <div class="linha-botoes"><a class="botao claro" href="#inicio">Voltar ao início</a></div>`;
   }
 
   // ---------- Navegação ----------
@@ -562,6 +561,9 @@
     renderBarraBoletim();
     // A aba Escalas só aparece para membros aprovados
     document.querySelector('.abas [data-aba=escalas]').hidden = !aprovado();
+    document.querySelector('.abas [data-aba=mais]').hidden = !aprovado();
+    document.getElementById('mais-membros').hidden = !aprovado();
+    document.getElementById('mais-convite').hidden = aprovado();
     if (location.hash === '#escalas') Escalas.abrir();
     if (location.hash === '#editor') EditorBoletim.abrir();
   }
