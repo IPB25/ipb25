@@ -141,9 +141,10 @@
     },
 
     // Escalas (uma por mês: chave "escala-AAAA-MM")
-    async mesesDeEscala() {
-      const linhas = exigir(await sb.from('conteudo_restrito').select('chave').like('chave', 'escala-%'));
-      return linhas.map((l) => l.chave.slice(7)).sort();
+    async mesesDeEscala(tipo) {
+      const prefixo = `escala-${tipo}-`;
+      const linhas = exigir(await sb.from('conteudo_restrito').select('chave').like('chave', prefixo + '%'));
+      return linhas.map((l) => l.chave.slice(prefixo.length)).sort();
     },
 
     async salvarRestrito(chave, dados) {

@@ -98,8 +98,18 @@
 
         <div class="cartao">
           <h2>Texto pastoral</h2>
-          <p class="nota">Cole o texto. Deixe uma linha em branco entre os parágrafos.</p>
-          <textarea name="pastoral" rows="12">${esc((b.pastoral || []).join('\n\n'))}</textarea>
+          <p class="nota">Selecione um trecho e use os botões para formatar. Ao colar do Word, o negrito e o itálico são mantidos.</p>
+          <div class="barra-formatacao" role="toolbar" aria-label="Formatação do texto">
+            <button type="button" data-fmt="bold" title="Negrito (Ctrl+B)" aria-label="Negrito"><strong>N</strong></button>
+            <button type="button" data-fmt="italic" title="Itálico (Ctrl+I)" aria-label="Itálico"><em>I</em></button>
+            <button type="button" data-fmt="underline" title="Sublinhado (Ctrl+U)" aria-label="Sublinhado"><u>S</u></button>
+            <span class="separador" aria-hidden="true"></span>
+            ${Object.entries(TextoRico.CORES).map(([nome, cor]) => `<button type="button" class="amostra" data-cor="${cor}" title="Cor: ${nome}" aria-label="Cor ${nome}" style="--cor:${cor}"></button>`).join('')}
+            <button type="button" class="amostra padrao" data-cor="#2d3527" title="Cor normal" aria-label="Cor normal"></button>
+            <span class="separador" aria-hidden="true"></span>
+            <button type="button" data-fmt="removeFormat" title="Tirar toda a formatação do trecho">Limpar</button>
+          </div>
+          <div class="editor-rico" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Texto pastoral" data-pastoral>${TextoRico.htmlDoBoletim(b)}</div>
         </div>
 
         <div class="cartao">
@@ -194,7 +204,10 @@
       titulo: v('titulo'),
       versiculo: { texto: v('versiculo').replace(/^[“"]|[”"]$/g, ''), referencia: v('referencia') },
       autor: v('autor'),
-      pastoral: textoParaParagrafos(form.elements.pastoral.value),
+      ...(() => {
+        const html = TextoRico.limpar(form.querySelector('[data-pastoral]').innerHTML);
+        return { pastoralHtml: html, pastoral: TextoRico.paraParagrafos(html) };
+      })(),
       avisos: [...form.querySelectorAll('[data-linha=aviso]')]
         .map((l) => ({ titulo: l.querySelector('[name=aviso-titulo]').value.trim(), texto: l.querySelector('[name=aviso-texto]').value.trim() }))
         .filter((a) => a.titulo || a.texto),
@@ -320,6 +333,29 @@
         const x = lista.find((b) => b.data === e.target.value);
         if (x) { editando = x.conteudo; render(); }
       }
+    });
+    // Barra de formatação: mousedown evita perder o trecho selecionado
+    el.addEventListener('mousedown', (e) => { if (e.target.closest('.barra-formatacao button')) e.preventDefault(); });
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('.barra-formatacao button');
+      if (!b) return;
+      el.querySelector('[data-pastoral]').focus();
+      document.execCommand('styleWithCSS', false, true);
+      if (b.dataset.cor) document.execCommand('foreColor', false, b.dataset.cor);
+      else document.execCommand(b.dataset.fmt, false, null);
+    });
+    el.addEventListener('focusin', (e) => {
+      if (e.target.matches('[data-pastoral]')) document.execCommand('defaultParagraphSeparator', false, 'p');
+    });
+    // Colar: mantém negrito/itálico/cores da paleta e descarta o resto
+    el.addEventListener('paste', (e) => {
+      if (!e.target.closest('[data-pastoral]')) return;
+      e.preventDefault();
+      const html = e.clipboardData.getData('text/html');
+      const texto = e.clipboardData.getData('text/plain');
+      const limpo = html ? TextoRico.limpar(html)
+        : TextoRico.deParagrafos((/\n\s*\n/.test(texto) ? texto.split(/\n\s*\n/) : texto.split('\n')).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean));
+      document.execCommand('insertHTML', false, limpo);
     });
     el.addEventListener('submit', (e) => {
       e.preventDefault();

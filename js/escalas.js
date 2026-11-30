@@ -1,11 +1,21 @@
 /*
   escalas.js — aba Escalas (só para membros aprovados; só admins editam).
 
-  Cada mês é guardado no Supabase (tabela conteudo_restrito, chave "escala-AAAA-MM"):
+  Três abas (tipos de escala). Cada aba/mês é guardada no Supabase
+  (tabela conteudo_restrito, chave "escala-<tipo>-AAAA-MM"):
   { mes: "2026-12", funcoes: ["Pregação (manhã)", ...], linhas: [{ data, valores: { função: "nomes" } }] }
 */
 {
-  const FUNCOES_PADRAO = ['Pregação (manhã)', 'Pregação (noite)', 'Diáconos', 'Som', 'Mídia'];
+  const TIPOS = [
+    { id: 'pregacao', nome: 'Diáconos, Dirigentes e Pregadores', curto: 'Pregadores e diáconos',
+      funcoes: ['Mensageiro Manhã', 'Mensageiro Noite', 'Liturgia Noite', 'Diáconos'] },
+    { id: 'ebd', nome: 'Professores da EBD', curto: 'EBD',
+      funcoes: ['Crianças até 5 anos', 'Crianças de 6 a 10 anos', 'Adolescentes', 'Jovens', 'Mulheres', 'Homens', 'Catecúmenos'] },
+    { id: 'sommidia', nome: 'Som e Mídia', curto: 'Som e mídia', funcoes: ['Manhã', 'Noite'] },
+    { id: 'vida', nome: 'Ministério Vida', curto: 'Ministério Vida', funcoes: ['Manhã', 'Noite'] }
+  ];
+  let tipo = TIPOS[0];
+  const chave = (mes, t = tipo) => `escala-${t.id}-${mes}`;
   const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,7 +35,7 @@
   }
 
   let ctx;                 // { avisar, estado() }
-  let meses = null;        // meses com escala salva
+  let meses = null;        // meses com escala salva (da aba aberta)
   let mesAtual = hojeISO().slice(0, 7);
   let escala = null;       // escala do mês aberto
   let editando = false;
@@ -35,7 +45,7 @@
   const membro = () => ctx.estado().membro;
   const aprovado = () => membro() && membro().status === 'aprovado';
   const ehAdmin = () => aprovado() && membro().papel === 'admin';
-  const vazia = (m) => ({ mes: m, funcoes: [...FUNCOES_PADRAO], linhas: [] });
+  const vazia = (m, t = tipo) => ({ mes: m, funcoes: [...t.funcoes], linhas: [] });
 
   // Destaca onde o nome do membro aparece (nome e sobrenome)
   function mencionaMembro(texto) {
@@ -118,7 +128,7 @@
       div.querySelectorAll('[data-funcao]').forEach((i) => { valores[i.dataset.funcao] = i.value.trim(); });
       return { data: div.querySelector('[name=data]').value, valores };
     }).filter((l) => l.data);
-    return { mes: escala.mes, funcoes: funcoes.length ? funcoes : [...FUNCOES_PADRAO], linhas };
+    return { mes: escala.mes, funcoes: funcoes.length ? funcoes : [...tipo.funcoes], linhas };
   }
 
   // ---------- Tela ----------
@@ -133,6 +143,10 @@
     const temProximo = ehAdmin() || (meses && meses.some((m) => m > mesAtual));
     el.innerHTML = `
       <h1>Escalas</h1>
+      <div class="sub-abas" role="tablist">
+        ${TIPOS.map((t) => `<button type="button" role="tab" data-tipo="${t.id}" aria-selected="${t.id === tipo.id}">${esc(t.curto)}</button>`).join('')}
+      </div>
+      <h2 class="titulo-tipo">${esc(tipo.nome)}</h2>
       <div class="navegar-mes">
         <button class="botao claro" type="button" data-s="anterior" aria-label="Mês anterior" ${temAnterior || ehAdmin() ? '' : 'disabled'}>‹</button>
         <h2>${nomeMes(mesAtual)}</h2>
@@ -144,9 +158,9 @@
   async function carregarMes() {
     carregando = true; editando = false; render();
     try {
-      if (!meses) meses = await Conta.mesesDeEscala();
-      escala = (await Conta.restrito('escala-' + mesAtual)) || vazia(mesAtual);
-      escala.funcoes = escala.funcoes || [...FUNCOES_PADRAO];
+      if (!meses) meses = await Conta.mesesDeEscala(tipo.id);
+      escala = (await Conta.restrito(chave(mesAtual))) || vazia(mesAtual);
+      escala.funcoes = escala.funcoes || [...tipo.funcoes];
     } catch (e) { escala = vazia(mesAtual); ctx.avisar(e.message); }
     carregando = false; render();
   }
@@ -158,7 +172,7 @@
     if (fora) { msg.className = 'mensagem erro'; msg.textContent = `A data ${fora.data.split('-').reverse().join('/')} não é deste mês.`; return; }
     form.querySelector('[type=submit]').disabled = true;
     try {
-      await Conta.salvarRestrito('escala-' + dados.mes, dados);
+      await Conta.salvarRestrito(chave(dados.mes), dados);
       escala = dados; editando = false;
       if (meses && !meses.includes(dados.mes)) meses = [...meses, dados.mes].sort();
       ctx.avisar('Escala salva'); render();
@@ -168,6 +182,8 @@
   function ligarEventos() {
     const el = tela();
     el.addEventListener('click', (e) => {
+      const aba = e.target.closest('[data-tipo]');
+      if (aba) { tipo = TIPOS.find((t) => t.id === aba.dataset.tipo); meses = null; carregarMes(); return; }
       const b = e.target.closest('[data-s]');
       if (!b) return;
       const form = el.querySelector('.editor-escala');
@@ -197,8 +213,9 @@
     abrir() { if (aprovado()) carregarMes(); else render(); },
     // Usado pela importação do PDF: junta pregadores e diáconos sem apagar som e mídia
     async mesclarDoBoletim(importada) {
-      const atual = (await Conta.restrito('escala-' + importada.mes)) || vazia(importada.mes);
-      atual.funcoes = atual.funcoes || [...FUNCOES_PADRAO];
+      const t = TIPOS[0];
+      const atual = (await Conta.restrito(chave(importada.mes, t))) || vazia(importada.mes, t);
+      atual.funcoes = atual.funcoes || [...t.funcoes];
       importada.linhas.forEach((nova) => {
         let l = atual.linhas.find((x) => x.data === nova.data);
         if (!l) { l = { data: nova.data, valores: {} }; atual.linhas.push(l); }
@@ -208,8 +225,8 @@
           l.valores[f] = v;
         });
       });
-      await Conta.salvarRestrito('escala-' + importada.mes, atual);
-      if (meses && !meses.includes(importada.mes)) meses = [...meses, importada.mes].sort();
+      await Conta.salvarRestrito(chave(importada.mes, t), atual);
+      if (tipo.id === t.id && meses && !meses.includes(importada.mes)) meses = [...meses, importada.mes].sort();
     }
   };
 }

@@ -6,12 +6,13 @@
 
   Ao mudar arquivos do app, aumente o número da VERSAO abaixo.
 */
-const VERSAO = 'ipb25-v13';
+const VERSAO = 'ipb25-v16';
 const ARQUIVOS = [
   './',
   './index.html',
   './css/estilo.css',
   './js/config.js',
+  './js/texto-rico.js',
   './js/conta.js',
   './js/config-fotos.js',
   './js/fotos.js',
@@ -24,6 +25,7 @@ const ARQUIVOS = [
   './dados/privacidade.json',
   './manifest.json',
   './icons/arvore.png',
+  './icons/arvore-branca.png',
   './icons/icone-192.png',
   './icons/icone-512.png'
 ];

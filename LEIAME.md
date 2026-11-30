@@ -102,8 +102,18 @@ Sem os arquivos, aparecem os nomes das redes.
 
 ## Aba Escalas
 
-- `supabase/06-escalas.sql`: passa a escala de novembro para o novo formato (uma por mês).
+- `supabase/07-escalas-em-abas.sql`: escalas em abas (Pregadores e diáconos, EBD, Som e mídia, Ministério Vida); passa novembro para o formato novo.
 - `js/escalas.js`: aba **Escalas**, visível só para membros aprovados. Admins clicam em **Editar a escala do mês** → **Incluir todos os domingos do mês** → preenchem → **Salvar**.
-- As funções (Pregação manhã/noite, Diáconos, Som, Mídia) podem ser mudadas por mês, ex.: incluir "Recepção".
+- Cada aba tem suas funções (ex.: EBD: classes; Som e mídia: Manhã e Noite), que podem ser mudadas por mês.
 - Ao importar o PDF do boletim, pregadores e diáconos do mês entram sozinhos na escala (sem apagar som e mídia).
 - O membro vê em destaque os dias em que o nome dele aparece.
+
+## Impressão do boletim
+
+O botão **Imprimir** gera uma versão própria para papel: cabeçalho e rodapé verdes com a logo, a sarça como marca d'água, o texto pastoral e, no fim, as programações e o endereço.
+
+## Texto pastoral com formatação
+
+- `js/texto-rico.js`: negrito, itálico, sublinhado e cores da paleta (verde, dourado, vinho, azul, cinza).
+- No editor do boletim, selecione o trecho e use a barra. Ao colar do Word, negrito e itálico são mantidos; o resto é limpo por segurança.
+- O texto formatado aparece no app e na impressão.

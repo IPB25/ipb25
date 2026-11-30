@@ -318,7 +318,7 @@
 
       <div class="bloco pastoral recolhido" id="pastoral">
         <p class="assinatura">“${esc(boletim.versiculo.texto)}” ${esc(boletim.versiculo.referencia)}</p>
-        ${boletim.pastoral.map((p) => `<p>${esc(p)}</p>`).join('')}
+        ${TextoRico.htmlDoBoletim(boletim)}
         <p class="assinatura">${esc(boletim.autor)}</p>
         <button class="botao claro" type="button" id="btn-pastoral" aria-expanded="false">Ler texto completo</button>
       </div>
@@ -800,6 +800,61 @@
     } catch { avisar('Não foi possível abrir esse boletim'); }
   }
 
+  // ---------- Versão para imprimir o boletim ----------
+  // Cabeçalho e rodapé verdes que se repetem em cada página, a sarça como marca d'água,
+  // o texto do boletim e, no fim, as programações e o endereço.
+  function htmlImpressao(boletim, igreja) {
+    const d = paraData(boletim.data);
+    const grupos = {};
+    igreja.programacao.forEach((p) => (grupos[p.rotulo] ||= []).push(p));
+    return `
+      <div class="imp-cabecalho">
+        <img src="icons/arvore-branca.png" alt="">
+        <div>
+          <strong>Igreja Presbiteriana 25 de Agosto</strong>
+          <span>Boletim Informativo · ${d.getDate()} de ${MESES_LONGOS[d.getMonth()]} de ${d.getFullYear()}</span>
+        </div>
+      </div>
+      <img class="imp-marca" src="icons/arvore.png" alt="">
+      <div class="imp-rodape">
+        <span>${esc(igreja.endereco)}</span>
+        <span>${esc(igreja.email)} · ${esc(igreja.vinculo)}</span>
+      </div>
+      <table class="imp-pagina">
+        <thead><tr><td><div class="imp-espaco-topo"></div></td></tr></thead>
+        <tfoot><tr><td><div class="imp-espaco-base"></div></td></tr></tfoot>
+        <tbody><tr><td>
+          <h1>${esc(boletim.titulo)}</h1>
+          <p class="imp-versiculo">“${esc(boletim.versiculo.texto)}” <b>${esc(boletim.versiculo.referencia)}</b></p>
+          <div class="imp-texto">${TextoRico.htmlDoBoletim(boletim)}</div>
+          <p class="imp-autor">${esc(boletim.autor)}</p>
+          <div class="imp-final">
+            <section>
+              <h2>Nossas programações</h2>
+              <div class="imp-programacao">
+                ${Object.entries(grupos).map(([dia, itens]) => `<div><h3>${esc(dia)}</h3>
+                  ${itens.map((i) => `<p><b>${esc(i.hora)}</b> ${esc(i.nome)}</p>`).join('')}</div>`).join('')}
+              </div>
+            </section>
+            <section>
+              <h2>Onde estamos</h2>
+              <p>${esc(igreja.endereco)}</p>
+              <p>E-mail: ${esc(igreja.email)}</p>
+            </section>
+          </div>
+        </td></tr></tbody>
+      </table>`;
+  }
+
+  async function imprimirBoletim() {
+    let el = document.getElementById('impressao');
+    if (!el) { el = document.createElement('div'); el.id = 'impressao'; document.body.appendChild(el); }
+    el.innerHTML = htmlImpressao(boletimVisto || DADOS.boletim, DADOS.igreja);
+    // espera as imagens (logo e marca d'água) carregarem antes de abrir a impressão
+    await Promise.all([...el.querySelectorAll('img')].map((img) => img.complete ? null : new Promise((ok) => { img.onload = img.onerror = ok; })));
+    window.print();
+  }
+
   async function carregarPublicados() {
     try { PUBLICADOS = await Conta.listarPublicados(); } catch { PUBLICADOS = []; }
     renderBarraBoletim();
@@ -884,10 +939,7 @@
       }
       const ver = e.target.closest('[data-ver-boletim]');
       if (ver) { verBoletim(ver.dataset.verBoletim); return; }
-      if (e.target.closest('[data-imprimir]')) {
-        document.querySelectorAll('#boletim details').forEach((d) => (d.open = true));   // catecismo aberto no papel
-        window.print(); return;
-      }
+      if (e.target.closest('[data-imprimir]')) { imprimirBoletim(); return; }
       const b = e.target.closest('[data-baixar-pdf]');
       if (!b) return;
       b.disabled = true; b.textContent = 'Preparando…';

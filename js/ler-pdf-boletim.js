@@ -145,10 +145,11 @@
           const esquerda = textoDas(l.partes.filter((p) => p.x < 400));
           const direita = textoDas(l.partes.filter((p) => p.x >= 400));
           const d = esquerda.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-          if (d) { atual = { data: `${d[3]}-${d[2]}-${d[1]}`, manha: '', noite: '', diaconos: [] }; linhasEscala.push(atual); }
+          if (d) { atual = { data: `${d[3]}-${d[2]}-${d[1]}`, manha: '', noite: '', liturgia: '', diaconos: [] }; linhasEscala.push(atual); }
           if (!atual) return;
           if (/^Manh[ãa](\s|$)/i.test(esquerda)) atual.manha = esquerda.replace(/^Manh[ãa]\s*/i, '');
           else if (/Mensageiro/i.test(esquerda)) atual.noite = esquerda.replace(/^.*Mensageiro\s*/i, '');
+          else if (/Liturgista/i.test(esquerda)) atual.liturgia = esquerda.replace(/^.*Liturgista\s*/i, '');
           if (/^Di[áa]c/i.test(direita)) atual.diaconos.push(direita);
         });
         if (linhasEscala.length) {
@@ -156,7 +157,7 @@
             mes: linhasEscala[0].data.slice(0, 7),
             linhas: linhasEscala.map((x) => ({
               data: x.data,
-              valores: { 'Pregação (manhã)': x.manha, 'Pregação (noite)': x.noite, 'Diáconos': x.diaconos.join(', ') }
+              valores: { 'Mensageiro Manhã': x.manha, 'Mensageiro Noite': x.noite, 'Liturgia Noite': x.liturgia, 'Diáconos': x.diaconos.join(', ') }
             }))
           };
         }
