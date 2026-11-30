@@ -96,6 +96,7 @@
     const dataBoletim = paraData(boletim.data);
     return `
       <div id="area-conta"></div>
+      <div class="duas-col topo-inicio">
       <div class="destaque">
         <div class="sobre">Próximo encontro</div>
         <h1>${esc(prox ? prox.nome : 'Culto Matinal')}</h1>
@@ -110,7 +111,9 @@
         <cite>${esc(boletim.versiculo.referencia)}</cite>
         <div class="linha-botoes"><a class="botao" href="#boletim">Ler o boletim</a></div>
       </div>
+      </div>
 
+      <div class="duas-col">
       <div class="bloco">
         <h2>Avisos</h2>
         ${boletim.avisos.map((a) => `
@@ -124,6 +127,7 @@
           <p class="nota">${esc(igreja.pix.favorecido)} · ${esc(igreja.pix.banco)}</p>
           <div class="linha-botoes"><button class="botao" type="button" data-copiar-pix>Copiar chave Pix</button></div>
         </div>
+      </div>
       </div>`;
   }
 
@@ -134,6 +138,7 @@
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     return `
       <h1>Agenda</h1>
+      <div class="duas-col">
       <div class="bloco">
         <h2>Próximas datas</h2>
         <div class="cartao">
@@ -158,6 +163,7 @@
               ${itens.map((i) => `<li><time>${esc(i.hora)}</time><span>${esc(i.nome)}</span></li>`).join('')}
             </ul>`).join('')}
         </div>
+      </div>
       </div>`;
   }
 
@@ -187,10 +193,11 @@
         <div class="seletor" role="tablist">
           ${cultos.map((c, i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-culto="${i}">${esc(c)}</button>`).join('')}
         </div>
-        ${cultos.map((c, i) => `
+        <div class="paineis-liturgia">${cultos.map((c, i) => `
           <div class="cartao liturgia" data-painel="${i}" ${i ? 'hidden' : ''}>
+            <h3 class="culto-titulo">${esc(c)}</h3>
             ${boletim.liturgia[c].map(([ato, ...itens]) => `<h3>${esc(ato)}</h3><ul>${itens.map(itemLiturgia).join('')}</ul>`).join('')}
-          </div>`).join('')}
+          </div>`).join('')}</div>
         <p class="nota">* Igreja sentada · ** Igreja de pé · *** Igreja de joelhos</p>
       </div>
 
@@ -228,6 +235,7 @@
     return `
       <div id="area-admin"></div>
       <h1>Nossa igreja</h1>
+      <div class="grade-cartoes">
       <div class="bloco cartao">
         <div class="sobre">Endereço</div>
         <p>${esc(igreja.endereco)}</p>
@@ -264,6 +272,8 @@
         <div class="sobre">Instale no seu celular</div>
         <p><strong>iPhone:</strong> abra no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
         <p><strong>Android:</strong> abra no Chrome, toque nos três pontinhos e depois em “Instalar app”.</p>
+        <p><strong>Computador:</strong> no Chrome ou Edge, clique no ícone de instalar na barra de endereço.</p>
+      </div>
       </div>`;
   }
 

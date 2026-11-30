@@ -267,3 +267,66 @@ code { font-size: .92em; background: var(--papel); padding: 1px 5px; border-radi
 .visor-barra { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; color: #EDE6D6; font-weight: 600; }
 .visor-barra button, .visor-barra a { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(237,230,214,.4); background: transparent; color: #EDE6D6; font: 600 15px var(--fonte-texto); text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .visor-barra [data-v=anterior], .visor-barra [data-v=proxima] { font-size: 26px; line-height: 1; padding: 0; }
+
+/* ---------- Telas grandes (computador e tablet deitado) ---------- */
+.culto-titulo { display: none; }
+
+@media (min-width: 900px) {
+  :root { --largura-menu: 232px; }
+  body { padding-bottom: 32px; padding-left: var(--largura-menu); }
+
+  /* Cabeçalho ocupa a largura toda; o menu fica à esquerda, abaixo dele */
+  .topo { margin-left: calc(-1 * var(--largura-menu)); padding-left: 28px; padding-right: 28px; }
+  .topo-marca { width: 46px; }
+  .topo-nome strong { font-size: 17px; }
+  .topo-nome span { font-size: 14px; }
+
+  .abas {
+    top: 64px; bottom: 0; right: auto; width: var(--largura-menu); height: auto;
+    display: flex; flex-direction: column; gap: 4px; padding: 24px 14px;
+    border-top: 0; border-right: 1px solid var(--linha);
+  }
+  .abas a { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 48px; padding: 0 16px; border-radius: 12px; font-size: 16px; }
+  .abas a:hover { background: var(--papel); color: var(--titulo); }
+  .abas a[aria-current=page] { background: var(--verde); color: #F3ECDE; }
+
+  main { max-width: 1080px; }
+  .tela { padding: 32px 40px 16px; }
+  h1 { font-size: 44px; }
+
+  /* Duas colunas lado a lado */
+  .duas-col { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .duas-col > .bloco { margin-top: 28px; }
+  .topo-inicio { align-items: stretch; }
+  .topo-inicio .destaque { min-height: 260px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .topo-inicio .tema { margin: 0; align-self: center; }
+  .destaque h1 { font-size: 46px; }
+  .destaque-arvore { width: 240px; }
+
+  .grade-cartoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
+
+  /* Boletim: leitura confortável e as duas liturgias lado a lado */
+  #boletim { max-width: 860px; }
+  .seletor { display: none; }
+  .paineis-liturgia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .paineis-liturgia .liturgia[hidden] { display: block; }
+  .liturgia .culto-titulo { display: block; font-family: var(--fonte-titulo); font-weight: 400; font-size: 23px; color: var(--titulo); margin: 0 0 4px; }
+  .paineis-liturgia .cartao + .cartao { margin-top: 0; }
+
+  #privacidade { max-width: 820px; }
+  .grade-albuns { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .grade-fotos { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+
+  .aviso-rapido { bottom: 28px; left: calc(50% + var(--largura-menu) / 2); }
+  .botao:hover { filter: brightness(1.08); }
+  .botao.claro:hover { background: var(--cartao); }
+}
+.lista-simples.cartao { padding: 4px 18px; }
+@media (min-width: 900px) {
+  .grade-cartoes > * { margin: 0 0 28px; }
+  .grade-cartoes > .bloco:not(.cartao) h2 { margin-top: 0; }
+}
+@media (min-width: 900px) {
+  .grade-cartoes { margin-top: 24px; }
+  .grade-cartoes > .cartao { margin: 0 0 28px; }
+}
