@@ -1,0 +1,210 @@
+/*
+  VOZ: acolhedora e serena, como o boletim impresso da igreja.
+  IDEIA: o app se comporta como o boletim de domingo — capa com o tema da semana,
+         agenda com horários grandes, liturgia em ordem.
+  IMAGEM: a árvore da logo e o "próximo culto" como destaque da tela inicial.
+  COR E TIPO: verde da logo, papel creme e dourado dos posts; Marcellus + Figtree.
+  LAYOUT: coluna única pensada para o celular, barra de abas embaixo.
+*/
+
+:root {
+  color-scheme: light dark;
+  --verde: #1E5631;
+  --verde-escuro: #143D22;
+  --papel: light-dark(#F3ECDE, #0F1D14);
+  --cartao: light-dark(#FBF7EF, #172A1D);
+  --tinta: light-dark(#2D3527, #EDE6D6);
+  --tinta-suave: light-dark(#5F6656, #B5B9A8);
+  --linha: light-dark(#DCD2BF, #2A3F30);
+  --ouro: light-dark(#8C6A35, #D4B47E);
+  --titulo: light-dark(#1E5631, #E7DCC2);
+  --fonte-titulo: 'Marcellus', Georgia, 'Times New Roman', serif;
+  --fonte-texto: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --altura-abas: 64px;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 80px; }
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 16px/1.55 var(--fonte-texto);
+  overflow-x: clip;
+  padding-bottom: calc(var(--altura-abas) + env(safe-area-inset-bottom) + 16px);
+}
+h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: 400; color: var(--titulo); margin: 0; line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(30px, 8vw, 44px); }
+h2 { font-size: 26px; margin-bottom: 14px; }
+h3 { font-size: 19px; }
+p { margin: 0 0 12px; }
+a { color: var(--verde); }
+:root[data-theme=dark] a { color: #9CCB9F; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) a { color: #9CCB9F; } }
+button, a { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; border-radius: 6px; }
+
+/* ---------- Cabeçalho ---------- */
+.topo {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top)) max(5vw, 16px) 10px;
+  background: var(--verde); color: #F3ECDE;
+}
+.topo-marca { width: 40px; height: auto; filter: brightness(0) invert(94%) sepia(10%) saturate(300%); }
+.topo-nome { display: flex; flex-direction: column; line-height: 1.15; font-family: var(--fonte-titulo); flex: 1; }
+.topo-nome strong { font-weight: 400; font-size: 15px; letter-spacing: .02em; }
+.topo-nome span { font-size: 13px; opacity: .85; }
+.btn-entrar {
+  min-height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid rgba(243,236,222,.5); background: transparent; color: #F3ECDE;
+  font: 600 14px var(--fonte-texto); cursor: pointer;
+}
+
+/* ---------- Telas ---------- */
+main { max-width: 720px; margin: 0 auto; }
+.tela { display: none; padding: 20px max(5vw, 16px) 8px; animation: surgir .25s ease; }
+.tela.ativa { display: block; }
+@keyframes surgir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tela { animation: none; } }
+.bloco { margin: 28px 0; }
+.sobre { color: var(--ouro); font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.nota { font-size: 13px; color: var(--tinta-suave); }
+
+.cartao {
+  background: var(--cartao); border: 1px solid var(--linha);
+  border-radius: 16px; padding: 18px;
+}
+.cartao + .cartao { margin-top: 12px; }
+
+/* Destaque "próximo culto" */
+.destaque {
+  position: relative; overflow: hidden;
+  background: var(--verde); color: #F3ECDE;
+  border-radius: 20px; padding: 22px 22px 24px;
+  min-height: 190px;
+}
+.destaque h1 { color: #F3ECDE; margin: 6px 0 10px; max-width: 75%; }
+.destaque .sobre { color: #D9C08F; }
+.destaque-quando { font-size: 17px; font-weight: 600; }
+.destaque-arvore { position: absolute; right: -24px; bottom: -18px; width: 170px; opacity: .14; filter: brightness(0) invert(1); pointer-events: none; }
+
+/* Tema da semana */
+.tema blockquote {
+  margin: 10px 0 0; font-family: var(--fonte-titulo); font-size: 21px; line-height: 1.35; color: var(--titulo);
+}
+.tema cite { display: block; margin-top: 8px; font-style: normal; color: var(--ouro); font-weight: 600; font-size: 14px; }
+
+/* Lista com horário grande "pendurado" */
+.horarios { list-style: none; margin: 0; padding: 0; }
+.horarios li { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--linha); align-items: baseline; }
+.horarios li:last-child { border-bottom: 0; }
+.horarios time { font-family: var(--fonte-titulo); font-size: 21px; color: var(--titulo); white-space: nowrap; }
+.horarios small { display: block; color: var(--tinta-suave); font-size: 13px; }
+.dia-rotulo { font-weight: 600; color: var(--ouro); margin: 18px 0 2px; font-size: 15px; }
+.dia-rotulo:first-child { margin-top: 0; }
+
+/* Eventos com data em "selo" */
+.eventos { list-style: none; margin: 0; padding: 0; }
+.eventos li { display: flex; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.eventos li:last-child { border-bottom: 0; }
+.selo { flex: none; width: 54px; text-align: center; border-radius: 12px; background: var(--verde); color: #F3ECDE; padding: 6px 0 5px; line-height: 1.05; }
+.selo b { display: block; font-family: var(--fonte-titulo); font-weight: 400; font-size: 22px; }
+.selo span { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.eventos .passado { opacity: .45; }
+
+/* Avisos */
+.aviso h3 { margin-bottom: 6px; }
+.aviso p { margin: 0; color: var(--tinta-suave); }
+
+/* Botões */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0;
+  background: var(--verde); color: #F3ECDE; font: 600 15px var(--fonte-texto);
+  text-decoration: none; cursor: pointer;
+}
+.botao.claro { background: transparent; color: var(--titulo); border: 1px solid var(--linha); }
+.linha-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+
+/* Pix */
+.pix-chave { font-family: var(--fonte-titulo); font-size: 24px; color: var(--titulo); margin: 4px 0 2px; overflow-wrap: anywhere; }
+
+/* Abas internas (liturgia) */
+.seletor { display: flex; gap: 6px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 999px; padding: 4px; margin-bottom: 14px; }
+.seletor button { flex: 1; min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--tinta); font: 600 14px var(--fonte-texto); cursor: pointer; }
+.seletor button[aria-selected=true] { background: var(--verde); color: #F3ECDE; }
+.liturgia h3 { font-size: 15px; font-family: var(--fonte-texto); font-weight: 700; color: var(--ouro); margin: 14px 0 4px; text-transform: none; }
+.liturgia ul { list-style: none; margin: 0; padding: 0; }
+.liturgia li { padding: 3px 0; display: flex; gap: 8px; }
+.postura { flex: none; width: 1.9em; color: var(--ouro); font-weight: 700; }
+
+/* Texto pastoral */
+.pastoral p { text-indent: 1.4em; }
+.pastoral.recolhido p:nth-of-type(n+3) { display: none; }
+.assinatura { font-style: italic; color: var(--tinta-suave); text-indent: 0 !important; }
+
+details { border-top: 1px solid var(--linha); padding: 12px 0; }
+details:last-child { border-bottom: 1px solid var(--linha); }
+summary { cursor: pointer; font-weight: 600; list-style-position: outside; min-height: 28px; }
+details p { margin: 8px 0 0; color: var(--tinta-suave); }
+
+.etiquetas { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.etiquetas li { padding: 6px 12px; border-radius: 999px; background: var(--cartao); border: 1px solid var(--linha); font-size: 14px; }
+
+.escala { width: 100%; border-collapse: collapse; font-size: 15px; }
+.escala th, .escala td { text-align: left; padding: 10px 8px 10px 0; border-bottom: 1px solid var(--linha); vertical-align: top; }
+.escala th { font-size: 13px; color: var(--tinta-suave); font-weight: 600; }
+.escala td:first-child { white-space: nowrap; font-weight: 600; }
+.escala tr.hoje td { color: var(--titulo); }
+@media (max-width: 600px) {
+  .escala thead { display: none; }
+  .escala tr { display: grid; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+  .escala td { border: 0; padding: 2px 0 2px 6.5em; position: relative; }
+  .escala td::before { content: attr(data-l); position: absolute; left: 0; width: 6em; color: var(--tinta-suave); font-size: 13px; font-weight: 600; }
+}
+
+/* Tela "em breve" */
+.vazio { text-align: center; padding: 28px 18px; }
+.vazio svg { width: 64px; height: 64px; stroke: var(--ouro); fill: none; stroke-width: 1.5; margin-bottom: 10px; }
+.passos { text-align: left; margin: 16px auto 0; max-width: 440px; padding-left: 1.2em; }
+.passos li { margin-bottom: 8px; }
+
+.lista-simples { list-style: none; padding: 0; margin: 0; }
+.lista-simples li { padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.lista-simples li:last-child { border-bottom: 0; }
+
+/* ---------- Abas inferiores ---------- */
+.abas {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: calc(var(--altura-abas) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--cartao); border-top: 1px solid var(--linha);
+}
+.abas a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: var(--tinta-suave); text-decoration: none; font-size: 12px; font-weight: 600;
+}
+.abas svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.abas a[aria-current=page] { color: var(--titulo); }
+.abas a[aria-current=page] svg { stroke-width: 2.3; }
+
+/* Aviso rápido */
+.aviso-rapido {
+  position: fixed; left: 50%; bottom: calc(var(--altura-abas) + env(safe-area-inset-bottom) + 14px);
+  transform: translate(-50%, 20px); opacity: 0; transition: .2s;
+  background: var(--tinta); color: var(--papel); padding: 10px 16px; border-radius: 999px;
+  font-size: 14px; font-weight: 600; pointer-events: none; z-index: 20; white-space: nowrap;
+}
+.aviso-rapido.visivel { opacity: 1; transform: translate(-50%, 0); }
+
+/* Janela de login (por enquanto só demonstração) */
+.janela { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(10, 20, 12, .55); padding: 16px; }
+.janela.aberta { display: grid; }
+.janela .cartao { width: min(420px, 100%); }
+.campo { display: block; margin: 12px 0; }
+.campo span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.campo input { width: 100%; min-height: 44px; font: 16px var(--fonte-texto); padding: 0 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); }

@@ -1,0 +1,38 @@
+{
+  "nome": "Igreja Presbiteriana 25 de Agosto",
+  "sigla": "IPB 25 de Agosto",
+  "vinculo": "Presbitério Duque de Caxias (PDCX) · Sínodo Duque de Caxias (SCX)",
+  "endereco": "Rua Marechal Deodoro, 337 – 25 de Agosto, Duque de Caxias/RJ · CEP 25071-190",
+  "mapa": "https://www.google.com/maps/search/?api=1&query=Rua+Marechal+Deodoro+337+25+de+Agosto+Duque+de+Caxias+RJ",
+  "email": "presbiteriana25@gmail.com",
+  "pix": {
+    "chave": "28.776.854/0001-83",
+    "tipo": "CNPJ",
+    "favorecido": "Igreja Presbiteriana 25 de Agosto",
+    "banco": "Banco Itaú"
+  },
+  "programacao": [
+    { "dia": 0, "rotulo": "Domingo", "hora": "08:30", "nome": "Reunião de Oração" },
+    { "dia": 0, "rotulo": "Domingo", "hora": "09:00", "nome": "Culto Matinal" },
+    { "dia": 0, "rotulo": "Domingo", "hora": "10:00", "nome": "Escola Dominical" },
+    { "dia": 0, "rotulo": "Domingo", "hora": "18:00", "nome": "Culto Vespertino" },
+    { "dia": 2, "rotulo": "Terça-feira", "hora": "19:30", "nome": "Reunião de Oração" },
+    { "dia": 4, "rotulo": "Quinta-feira", "hora": "19:30", "nome": "Estudo Bíblico" },
+    { "dia": 6, "rotulo": "1º sábado do mês", "hora": "08:00", "nome": "Orai Sem Cessar", "primeiroDoMes": true }
+  ],
+  "conselho": [
+    "Rev. Márcio Pereira de Mello (pastor)",
+    "Rev. Otávio Augusto Freitas da Silva",
+    "Presb. Itiel Rodrigues",
+    "Presb. Silas Vallory",
+    "Presb. Thiago Nunes"
+  ],
+  "juntaDiaconal": [
+    "Diác. Eliseu Chaves",
+    "Diác. Sandro Biancuzzi",
+    "Diác. Leonardo Leopoldina",
+    "Diác. Celso Machado",
+    "Diác. Cristiano Aquino",
+    "Diác. Sandro Júnior"
+  ]
+}

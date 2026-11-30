@@ -1,0 +1,48 @@
+/*
+  Service worker: é o que permite instalar o app e abri-lo sem internet.
+  Estratégia: tenta buscar a versão mais nova na internet; se não conseguir,
+  usa a cópia guardada (cache). Assim o boletim novo aparece assim que
+  houver conexão, e o antigo continua disponível offline.
+
+  Ao mudar arquivos do app, aumente o número da VERSAO abaixo.
+*/
+const VERSAO = 'ipb25-v2';
+const ARQUIVOS = [
+  './',
+  './index.html',
+  './css/estilo.css',
+  './js/app.js',
+  './dados/igreja.json',
+  './dados/boletim.json',
+  './manifest.json',
+  './icons/arvore.png',
+  './icons/icone-192.png',
+  './icons/icone-512.png'
+];
+
+self.addEventListener('install', (evento) => {
+  evento.waitUntil(caches.open(VERSAO).then((cache) => cache.addAll(ARQUIVOS)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (evento) => {
+  evento.waitUntil(
+    caches.keys().then((nomes) =>
+      Promise.all(nomes.filter((n) => n !== VERSAO).map((n) => caches.delete(n)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (evento) => {
+  if (evento.request.method !== 'GET') return;
+  evento.respondWith(
+    fetch(evento.request)
+      .then((resposta) => {
+        const copia = resposta.clone();
+        caches.open(VERSAO).then((cache) => cache.put(evento.request, copia));
+        return resposta;
+      })
+      .catch(() => caches.match(evento.request))
+  );
+});

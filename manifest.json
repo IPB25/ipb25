@@ -1,0 +1,16 @@
+{
+  "name": "Igreja Presbiteriana 25 de Agosto",
+  "short_name": "IPB 25",
+  "description": "Agenda, boletim, avisos e fotos da IPB 25 de Agosto",
+  "lang": "pt-BR",
+  "start_url": "./index.html#inicio",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3ECDE",
+  "theme_color": "#1E5631",
+  "icons": [
+    { "src": "icons/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
