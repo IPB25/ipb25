@@ -58,6 +58,7 @@
   let lista = null;      // boletins do Supabase
   let editando = null;   // conteúdo em edição
   let erro = '';
+  let pdfPendente = null;   // PDF escolhido, enviado junto ao salvar
 
   const tela = () => document.getElementById('editor');
 
@@ -92,6 +93,8 @@
           <label class="campo"><span>Título (tema da semana)</span><input name="titulo" type="text" required value="${esc(b.titulo)}"></label>
           <label class="campo"><span>Versículo</span><textarea name="versiculo" rows="2">${esc(b.versiculo && b.versiculo.texto)}</textarea></label>
           <label class="campo"><span>Referência</span><input name="referencia" type="text" placeholder="Ex.: Mt 1.21" value="${esc(b.versiculo && b.versiculo.referencia)}"></label>
+          <label class="campo"><span>Link da transmissão no YouTube <em class="nota">(opcional: cole o link da live do culto)</em></span>
+            <input name="transmissao" type="url" inputmode="url" placeholder="https://youtube.com/live/..." value="${esc(b.transmissao)}"></label>
         </div>
 
         <div class="cartao">
@@ -167,6 +170,14 @@
           <button class="botao claro" type="button" data-e="novo">Novo boletim (copiar o mais recente)</button>
         </div>
       </div>
+      <div class="cartao importar-pdf">
+        <h2>Importar o PDF do boletim</h2>
+        <p class="nota">Escolha o PDF enviado pelos pastores. O app lê o conteúdo e preenche os campos abaixo. Confira tudo antes de publicar. O PDF também fica guardado para os membros baixarem.</p>
+        <label class="campo"><span>Arquivo PDF</span><input type="file" accept="application/pdf" data-e="pdf"></label>
+        <label class="caixa"><input type="checkbox" data-e="preencher" checked>
+          <span>Preencher os campos com o conteúdo do PDF <em>(desmarque para só anexar o arquivo ao boletim que está aberto)</em></span></label>
+        <p class="mensagem" id="msg-pdf" role="status">${pdfPendente ? `PDF pronto para enviar: <strong>${esc(pdfPendente.name)}</strong> (vai junto quando você salvar).` : ''}</p>
+      </div>
       ${editando ? htmlFormulario(editando) : '<p class="nota">Nenhum boletim ainda. Clique em “Novo boletim”.</p>'}`;
   }
 
@@ -179,6 +190,7 @@
       data: v('data'),
       titulo: v('titulo'),
       versiculo: { texto: v('versiculo').replace(/^[“"]|[”"]$/g, ''), referencia: v('referencia') },
+      transmissao: v('transmissao'),
       autor: v('autor'),
       pastoral: textoParaParagrafos(form.elements.pastoral.value),
       avisos: [...form.querySelectorAll('[data-linha=aviso]')]
@@ -197,6 +209,9 @@
   async function salvar(form, publicar) {
     const msg = form.querySelector('.mensagem');
     const conteudo = lerFormulario(form);
+    if (conteudo.transmissao && !window.idDoYoutube(conteudo.transmissao)) {
+      msg.className = 'mensagem erro'; msg.textContent = 'O link da transmissão não parece ser do YouTube. Confira ou deixe em branco.'; return;
+    }
     if (!conteudo.data || !conteudo.titulo) {
       msg.className = 'mensagem erro'; msg.textContent = 'Preencha pelo menos a data e o título.'; return;
     }
@@ -204,7 +219,10 @@
     botoes.forEach((b) => (b.disabled = true));
     msg.className = 'mensagem'; msg.textContent = 'Salvando…';
     try {
-      await Conta.salvarBoletim(conteudo, publicar);
+      let caminho = null;
+      if (pdfPendente) { msg.textContent = 'Enviando o PDF…'; caminho = await Conta.enviarPdf(conteudo.data, pdfPendente); }
+      await Conta.salvarBoletim(conteudo, publicar, caminho);
+      pdfPendente = null;
       lista = await Conta.listarBoletins();
       editando = conteudo;
       ctx.avisar(publicar ? 'Boletim publicado' : 'Rascunho salvo');
@@ -243,11 +261,34 @@
         // Datas da agenda que já passaram não entram na cópia
         const hoje = new Date().toISOString().slice(0, 10);
         editando.agenda = (editando.agenda || []).filter((e) => e.data >= hoje);
+        editando.transmissao = '';
         render();
         ctx.avisar('Cópia criada: ajuste os textos e publique');
       }
     });
-    el.addEventListener('change', (e) => {
+    el.addEventListener('change', async (e) => {
+      if (e.target.matches('[data-e=pdf]') && e.target.files[0]) {
+        const arquivo = e.target.files[0];
+        const msg = el.querySelector('#msg-pdf');
+        if (arquivo.size > 20 * 1024 * 1024) { msg.className = 'mensagem erro'; msg.textContent = 'O PDF passa de 20 MB.'; return; }
+        pdfPendente = arquivo;
+        if (!el.querySelector('[data-e=preencher]').checked) {
+          if (!editando) editando = { ...JSON.parse(JSON.stringify(ctx.boletimAtual())), data: proximoDomingo() };
+          render(); ctx.avisar('PDF anexado: salve para enviar'); return;
+        }
+        msg.className = 'mensagem'; msg.textContent = 'Lendo o PDF…';
+        try {
+          const lido = await LerPdfBoletim.ler(arquivo);
+          if (!lido.data) throw new Error('Não encontrei a data do boletim. Confira se é o PDF certo.');
+          editando = lido;
+          render();
+          ctx.avisar('Campos preenchidos pelo PDF: confira e publique');
+        } catch (erroPdf) {
+          msg.className = 'mensagem erro';
+          msg.textContent = 'Não consegui ler este PDF (' + erroPdf.message + '). Você pode preencher os campos à mão; o arquivo será anexado ao salvar.';
+        }
+        return;
+      }
       if (e.target.matches('[data-e=escolher]')) {
         const x = lista.find((b) => b.data === e.target.value);
         if (x) { editando = x.conteudo; render(); }
@@ -259,6 +300,8 @@
       salvar(e.target, publicar);
     });
   }
+
+  window.EditorBoletimTexto = { textoParaLiturgia, textoParaCatecismo };
 
   window.EditorBoletim = {
     iniciar(contexto) { ctx = contexto; ligarEventos(); },

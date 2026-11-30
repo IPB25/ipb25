@@ -97,15 +97,40 @@
       return data ? data.conteudo : null;
     },
 
+    // Todos os boletins publicados (para a busca de boletins anteriores)
+    async listarPublicados() {
+      if (!sb) return [];
+      return exigir(await sb.from('boletins').select('data, titulo:conteudo->>titulo, pdf_path')
+        .eq('publicado', true).order('data', { ascending: false }));
+    },
+
+    async boletimDaData(data) {
+      const { data: linha } = await sb.from('boletins').select('conteudo').eq('data', data).maybeSingle();
+      return linha ? linha.conteudo : null;
+    },
+
+    // PDF original: envio (admins) e link temporário de download (membros)
+    async enviarPdf(data, arquivo) {
+      const caminho = `${data}.pdf`;
+      exigir(await sb.storage.from('boletins').upload(caminho, arquivo, { upsert: true, contentType: 'application/pdf' }));
+      return caminho;
+    },
+
+    async linkPdf(caminho, data) {
+      const r = exigir(await sb.storage.from('boletins').createSignedUrl(caminho, 600, { download: `Boletim IPB 25 de Agosto ${data}.pdf` }));
+      return r.signedUrl;
+    },
+
     // Admins: lista dos últimos boletins (publicados e rascunhos)
     async listarBoletins() {
-      return exigir(await sb.from('boletins').select('data, publicado, conteudo, atualizado_em')
+      return exigir(await sb.from('boletins').select('data, publicado, conteudo, atualizado_em, pdf_path')
         .order('data', { ascending: false }).limit(20));
     },
 
-    async salvarBoletim(conteudo, publicado) {
+    async salvarBoletim(conteudo, publicado, pdfPath) {
       exigir(await sb.from('boletins').upsert({
         data: conteudo.data, conteudo, publicado,
+        ...(pdfPath ? { pdf_path: pdfPath } : {}),
         atualizado_em: new Date().toISOString(), atualizado_por: this._idAtual
       }, { onConflict: 'data' }));
     },

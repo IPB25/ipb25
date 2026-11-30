@@ -84,3 +84,11 @@ Fluxo: a pessoa cria conta → fica "aguardando aprovação" → um admin aprova
 - Toda semana: **Novo boletim (copiar o mais recente)** → ajuste data, tema, texto, avisos, agenda, liturgia, catecismo e motivos → **Publicar**. O app de todos atualiza sozinho, sem GitHub.
 - A liturgia e o catecismo podem ser colados direto do boletim do Word.
 - O arquivo `dados/boletim.json` continua só como reserva (caso o Supabase esteja fora do ar).
+
+## PDF do boletim
+
+- `supabase/05-pdf-boletins.sql`: cria a "gaveta" de arquivos `boletins` no Supabase Storage (privada: só membros aprovados baixam, porque o PDF traz telefones e escala) e a coluna `pdf_path`.
+- `js/ler-pdf-boletim.js`: lê o PDF feito no Word (usa a biblioteca pdf.js) e preenche o editor.
+- Editor → **Importar o PDF do boletim** → confira os campos → **Publicar**. O PDF é guardado junto.
+- Aba Boletim: escolher boletins anteriores, **Baixar PDF** (membros) e **Imprimir ou salvar em PDF** (todos).
+- A escala de pregadores e diáconos não é importada do PDF (fica na área de membros).

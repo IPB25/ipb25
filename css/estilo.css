@@ -8,7 +8,7 @@
 */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;   /* sempre o visual claro, como no celular */
   --verde: #1E5631;
   --verde-escuro: #143D22;
   --papel: light-dark(#F3ECDE, #0F1D14);
@@ -22,8 +22,7 @@
   --fonte-texto: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --altura-abas: 64px;
 }
-:root[data-theme=light] { color-scheme: light; }
-:root[data-theme=dark] { color-scheme: dark; }
+:root[data-theme] { color-scheme: light; }
 
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 80px; }
@@ -41,8 +40,6 @@ h2 { font-size: 26px; margin-bottom: 14px; }
 h3 { font-size: 19px; }
 p { margin: 0 0 12px; }
 a { color: var(--verde); }
-:root[data-theme=dark] a { color: #9CCB9F; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) a { color: #9CCB9F; } }
 button, a { -webkit-tap-highlight-color: transparent; }
 :focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; border-radius: 6px; }
 
@@ -352,3 +349,60 @@ code { font-size: .92em; background: var(--papel); padding: 1px 5px; border-radi
   .agenda-linha [name=agenda-nome], .agenda-linha .remover { grid-column: auto; }
   .barra-salvar { bottom: 0; }
 }
+
+/* ---------- Barra da aba Boletim ---------- */
+.barra-boletim { margin-bottom: 20px; }
+.barra-boletim .campo { margin-top: 0; max-width: 520px; }
+.barra-boletim select { width: 100%; min-height: 44px; font: 16px var(--fonte-texto); padding: 0 10px; border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao); color: var(--tinta); }
+.barra-boletim .linha-botoes { margin-top: 10px; }
+.importar-pdf { border-color: var(--ouro); margin-bottom: 20px; }
+.importar-pdf h2 { font-size: 22px; margin-bottom: 6px; }
+
+/* ---------- Impressão (Imprimir ou salvar em PDF) ---------- */
+@media print {
+  @page { margin: 16mm 14mm; }
+  body { padding: 0 !important; background: #fff; color: #222; font-size: 11pt; }
+  .topo, .abas, .aviso-rapido, .janela, .visor, .barra-boletim, #btn-pastoral, .seletor, .convite, .linha-botoes { display: none !important; }
+  .tela { display: none !important; padding: 0 !important; animation: none; }
+  #boletim.ativa { display: block !important; max-width: none; }
+  .pastoral.recolhido p { display: block !important; }
+  .paineis-liturgia { display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .liturgia[hidden] { display: block !important; }
+  .culto-titulo { display: block !important; }
+  .cartao { border: 1px solid #ccc; background: #fff; break-inside: avoid; }
+  details { break-inside: avoid; }
+  details > *:not(summary) { display: block !important; }
+  .bloco { margin: 14px 0; }
+}
+
+/* ---------- Programação no Início e detalhes da Agenda ---------- */
+.programacao-compacta .horarios li { padding: 7px 0; grid-template-columns: 3.6em minmax(0, 1fr); }
+.programacao-compacta .horarios time { font-size: 18px; }
+.programacao-compacta .dia-rotulo { margin-top: 12px; font-size: 14px; }
+.programacao-compacta .dia-rotulo:first-child { margin-top: 0; }
+.eventos .detalhe { margin: 4px 0 0; font-size: 14px; color: var(--tinta-suave); line-height: 1.45; }
+.eventos li { align-items: flex-start; }
+@media (min-width: 900px) {
+  .coluna-lateral > .bloco:first-child { margin-top: 28px; }
+}
+
+/* ---------- Redes sociais ---------- */
+.redes { display: grid; gap: 8px; }
+.rede { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 14px; background: var(--cartao); border: 1px solid var(--linha); color: var(--tinta); text-decoration: none; }
+.rede span { display: flex; flex-direction: column; line-height: 1.25; }
+.rede strong { font-family: var(--fonte-titulo); font-weight: 400; font-size: 18px; color: var(--titulo); }
+.rede small { color: var(--tinta-suave); font-size: 13px; overflow-wrap: anywhere; }
+.rede svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--ouro); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rede:hover { border-color: var(--ouro); }
+
+/* ---------- Transmissão do YouTube ---------- */
+.transmissao .video-capa, .transmissao .video { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
+.video-capa { padding: 0; border: 0; cursor: pointer; }
+.video-capa img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; }
+.video-capa .play { position: absolute; inset: 0; margin: auto; width: 72px; height: 72px; border-radius: 50%; background: var(--verde); display: grid; place-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.video-capa .play svg { width: 34px; height: 34px; fill: #F3ECDE; margin-left: 4px; }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (min-width: 900px) {
+  .transmissao { max-width: 760px; }
+}
+@media print { .transmissao { display: none; } }

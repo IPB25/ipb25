@@ -12,13 +12,49 @@
     "banco": "Banco Itaú"
   },
   "programacao": [
-    { "dia": 0, "rotulo": "Domingo", "hora": "08:30", "nome": "Reunião de Oração" },
-    { "dia": 0, "rotulo": "Domingo", "hora": "09:00", "nome": "Culto Matinal" },
-    { "dia": 0, "rotulo": "Domingo", "hora": "10:00", "nome": "Escola Dominical" },
-    { "dia": 0, "rotulo": "Domingo", "hora": "18:00", "nome": "Culto Vespertino" },
-    { "dia": 2, "rotulo": "Terça-feira", "hora": "19:30", "nome": "Reunião de Oração" },
-    { "dia": 4, "rotulo": "Quinta-feira", "hora": "19:30", "nome": "Estudo Bíblico" },
-    { "dia": 6, "rotulo": "1º sábado do mês", "hora": "08:00", "nome": "Orai Sem Cessar", "primeiroDoMes": true }
+    {
+      "dia": 0,
+      "rotulo": "Domingo",
+      "hora": "08:30",
+      "nome": "Reunião de Oração"
+    },
+    {
+      "dia": 0,
+      "rotulo": "Domingo",
+      "hora": "09:00",
+      "nome": "Culto Matinal"
+    },
+    {
+      "dia": 0,
+      "rotulo": "Domingo",
+      "hora": "10:00",
+      "nome": "Escola Dominical"
+    },
+    {
+      "dia": 0,
+      "rotulo": "Domingo",
+      "hora": "18:00",
+      "nome": "Culto Vespertino"
+    },
+    {
+      "dia": 2,
+      "rotulo": "Terça-feira",
+      "hora": "19:30",
+      "nome": "Reunião de Oração"
+    },
+    {
+      "dia": 4,
+      "rotulo": "Quinta-feira",
+      "hora": "19:30",
+      "nome": "Estudo Bíblico"
+    },
+    {
+      "dia": 6,
+      "rotulo": "1º sábado do mês",
+      "hora": "08:00",
+      "nome": "Orai Sem Cessar",
+      "primeiroDoMes": true
+    }
   ],
   "conselho": [
     "Rev. Márcio Pereira de Mello (pastor)",
@@ -34,5 +70,22 @@
     "Diác. Celso Machado",
     "Diác. Cristiano Aquino",
     "Diác. Sandro Júnior"
+  ],
+  "redes": [
+    {
+      "nome": "Instagram",
+      "usuario": "@ipb25deagosto",
+      "url": "https://www.instagram.com/ipb25deagosto/"
+    },
+    {
+      "nome": "YouTube",
+      "usuario": "@igrejapresbiteriana25deagosto",
+      "url": "https://www.youtube.com/@igrejapresbiteriana25deagosto"
+    },
+    {
+      "nome": "Facebook",
+      "usuario": "ipb25caxias",
+      "url": "https://www.facebook.com/ipb25caxias"
+    }
   ]
 }
