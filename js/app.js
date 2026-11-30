@@ -62,7 +62,18 @@
       fetch('dados/boletim.json').then((r) => r.json()),
       fetch('dados/privacidade.json').then((r) => r.json())
     ]);
-    return { igreja, boletim, privacidade };
+    // Se já vimos um boletim publicado pelo app, ele é mais novo que o arquivo
+    const guardado = lerCacheBoletim();
+    const maisNovo = guardado && guardado.data >= boletim.data ? guardado : boletim;
+    return { igreja, boletim: maisNovo, privacidade };
+  }
+
+  // Cópia do último boletim no aparelho (para abrir rápido e funcionar sem internet)
+  function lerCacheBoletim() {
+    try { return JSON.parse(localStorage.getItem('ipb25-boletim') || 'null'); } catch { return null; }
+  }
+  function guardarCacheBoletim(b) {
+    try { localStorage.setItem('ipb25-boletim', JSON.stringify(b)); } catch { /* sem espaço ou bloqueado: tudo bem */ }
   }
 
   // Calcula a próxima data de um item da programação semanal
@@ -297,13 +308,14 @@
 
   // ---------- Navegação ----------
 
-  const TELAS = ['inicio', 'agenda', 'boletim', 'fotos', 'mais', 'privacidade'];
+  const TELAS = ['inicio', 'agenda', 'boletim', 'fotos', 'mais', 'privacidade', 'editor'];
   function mostrarTela() {
     const atual = TELAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
     TELAS.forEach((id) => document.getElementById(id).classList.toggle('ativa', id === atual));
     document.querySelectorAll('.abas a').forEach((a) =>
-      a.dataset.aba === (atual === 'privacidade' ? 'mais' : atual) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+      a.dataset.aba === (['privacidade', 'editor'].includes(atual) ? 'mais' : atual) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     window.scrollTo(0, 0);
+    if (atual === 'editor') EditorBoletim.abrir();
     // Quem ainda não respondeu ao termo volta a ver o pop-up ao sair da Política
     if (atual !== 'privacidade' && precisaConsentimento()) abrirJanela('consentimento');
   }
@@ -410,6 +422,7 @@
 
     el.innerHTML = `
       <h1>Administração</h1>
+      <div class="linha-botoes"><a class="botao" href="#editor">Editar boletim</a></div>
       <div class="bloco">
         <h2>Aguardando aprovação (${pendentes.length})</h2>
         ${pendentes.length ? `<ul class="lista-simples cartao">${pendentes.map((m) =>
@@ -464,6 +477,7 @@
     renderEscala();
     renderAdmin();
     Fotos.atualizar(estado);
+    if (location.hash === '#editor') EditorBoletim.abrir();
   }
 
   // ----- Janela de conta (entrar, criar conta, esqueci a senha...) -----
@@ -619,6 +633,26 @@
 
   // ---------- Início ----------
 
+  let DADOS;
+  function renderPublico() {
+    document.getElementById('inicio').innerHTML = telaInicio(DADOS);
+    document.getElementById('agenda').innerHTML = telaAgenda(DADOS);
+    document.getElementById('boletim').innerHTML = telaBoletim(DADOS);
+  }
+
+  // Busca o boletim publicado pelo app; se for diferente do que está na tela, atualiza
+  async function buscarBoletimPublicado() {
+    try {
+      const novo = await Conta.boletimPublicado();
+      if (!novo || JSON.stringify(novo) === JSON.stringify(DADOS.boletim)) return;
+      DADOS.boletim = novo;
+      guardarCacheBoletim(novo);
+      renderPublico();
+      renderAreaConta();
+      renderEscala();
+    } catch { /* sem internet: fica o que já está na tela */ }
+  }
+
   async function iniciar() {
     let dados;
     try {
@@ -630,9 +664,8 @@
       return;
     }
 
-    document.getElementById('inicio').innerHTML = telaInicio(dados);
-    document.getElementById('agenda').innerHTML = telaAgenda(dados);
-    document.getElementById('boletim').innerHTML = telaBoletim(dados);
+    DADOS = dados;
+    renderPublico();
     document.getElementById('fotos').innerHTML = telaFotos();
     document.getElementById('mais').innerHTML = telaMais(dados);
     document.getElementById('privacidade').innerHTML = telaPrivacidade(dados.privacidade);
@@ -645,23 +678,30 @@
       if (c) copiar(c.dataset.copiar, 'Endereço copiado');
     });
 
-    // Ler texto pastoral completo
-    const btnPastoral = document.getElementById('btn-pastoral');
-    btnPastoral.addEventListener('click', () => {
-      const bloco = document.getElementById('pastoral');
-      const aberto = bloco.classList.toggle('recolhido') === false;
-      btnPastoral.textContent = aberto ? 'Recolher texto' : 'Ler texto completo';
-      btnPastoral.setAttribute('aria-expanded', aberto);
+    // Ler texto pastoral completo / alternar liturgia (funciona mesmo após atualizar o boletim)
+    document.addEventListener('click', (e) => {
+      const btnPastoral = e.target.closest('#btn-pastoral');
+      if (btnPastoral) {
+        const aberto = document.getElementById('pastoral').classList.toggle('recolhido') === false;
+        btnPastoral.textContent = aberto ? 'Recolher texto' : 'Ler texto completo';
+        btnPastoral.setAttribute('aria-expanded', aberto);
+      }
+      const b = e.target.closest('[data-culto]');
+      if (b) {
+        document.querySelectorAll('[data-culto]').forEach((x) => x.setAttribute('aria-selected', x === b));
+        document.querySelectorAll('[data-painel]').forEach((p) => (p.hidden = p.dataset.painel !== b.dataset.culto));
+      }
     });
-
-    // Alternar entre Culto Matutino e Vespertino
-    document.querySelectorAll('[data-culto]').forEach((b) => b.addEventListener('click', () => {
-      document.querySelectorAll('[data-culto]').forEach((x) => x.setAttribute('aria-selected', x === b));
-      document.querySelectorAll('[data-painel]').forEach((p) => (p.hidden = p.dataset.painel !== b.dataset.culto));
-    }));
 
     montarJanelaConta();
     Fotos.iniciar();
+    EditorBoletim.iniciar({
+      avisar,
+      ehAdmin: () => ehAdmin(),
+      boletimAtual: () => DADOS.boletim,
+      aoPublicar: () => buscarBoletimPublicado()
+    });
+    buscarBoletimPublicado();
     Conta.iniciar(aoMudarConta);
     mostrarTela();
     window.addEventListener('hashchange', mostrarTela);

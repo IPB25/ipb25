@@ -88,6 +88,32 @@
       return data ? data.dados : null;
     },
 
+    // Boletim mais recente publicado (público, não precisa de login)
+    async boletimPublicado() {
+      if (!sb) return null;
+      const { data, error } = await sb.from('boletins').select('conteudo')
+        .eq('publicado', true).order('data', { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      return data ? data.conteudo : null;
+    },
+
+    // Admins: lista dos últimos boletins (publicados e rascunhos)
+    async listarBoletins() {
+      return exigir(await sb.from('boletins').select('data, publicado, conteudo, atualizado_em')
+        .order('data', { ascending: false }).limit(20));
+    },
+
+    async salvarBoletim(conteudo, publicado) {
+      exigir(await sb.from('boletins').upsert({
+        data: conteudo.data, conteudo, publicado,
+        atualizado_em: new Date().toISOString(), atualizado_por: this._idAtual
+      }, { onConflict: 'data' }));
+    },
+
+    async excluirBoletim(data) {
+      exigir(await sb.from('boletins').delete().eq('data', data));
+    },
+
     // Funções de administrador
     async listarMembros() {
       return exigir(await sb.from('membros').select('*').order('criado_em', { ascending: false }));

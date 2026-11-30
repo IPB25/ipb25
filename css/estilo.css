@@ -330,3 +330,25 @@ code { font-size: .92em; background: var(--papel); padding: 1px 5px; border-radi
   .grade-cartoes { margin-top: 24px; }
   .grade-cartoes > .cartao { margin: 0 0 28px; }
 }
+
+/* ---------- Editor do boletim ---------- */
+.editor .cartao { margin-bottom: 16px; }
+.editor h2 { font-size: 22px; margin-bottom: 8px; }
+.editor textarea, .escolher-boletim select { width: 100%; font: 16px/1.5 var(--fonte-texto); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); resize: vertical; }
+.editor textarea.mono { font-size: 14px; }
+.campos-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 16px; }
+.repetidor-linha { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--linha); }
+.repetidor-linha input { width: 100%; min-height: 44px; font: 16px var(--fonte-texto); padding: 0 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); }
+.repetidor-linha .remover { justify-self: start; min-height: 32px; padding: 0; color: light-dark(#A1311F, #F0A08F); }
+[data-repetidor] + .botao { margin-top: 12px; }
+.agenda-linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.agenda-linha [name=agenda-nome], .agenda-linha .remover { grid-column: 1 / -1; }
+.barra-salvar { position: sticky; bottom: calc(var(--altura-abas) + env(safe-area-inset-bottom) + 8px); background: var(--papel); padding: 10px 0; margin-top: 8px; }
+.escolher-boletim { margin: 16px 0 20px; }
+@media (min-width: 900px) {
+  #editor { max-width: 900px; }
+  .campos-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .agenda-linha { grid-template-columns: 170px 120px minmax(0, 1fr) auto; align-items: center; }
+  .agenda-linha [name=agenda-nome], .agenda-linha .remover { grid-column: auto; }
+  .barra-salvar { bottom: 0; }
+}

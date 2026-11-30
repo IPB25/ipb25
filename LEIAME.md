@@ -76,3 +76,11 @@ Fluxo: a pessoa cria conta → fica "aguardando aprovação" → um admin aprova
 - `google-apps-script/Codigo.gs` (fora da pasta do app): código da ponte, colado em script.google.com. Fica na conta Google da mídia e guarda as fotos na pasta **App IPB25 - Fotos** do Drive.
 - Fluxo: admin cria o álbum → membros enviam (o app reduz as fotos para no máximo 1600 px e remove dados de localização) → admin aprova ou recusa em **Fotos → Para aprovar** → as aprovadas aparecem no álbum, com opção de baixar.
 - Ao mudar o `Codigo.gs`, publique de novo em **Implantar → Gerenciar implantações → editar (lápis) → Versão: Nova versão**.
+
+## Publicar o boletim pelo app
+
+- `supabase/04-boletins.sql`: cria a tabela de boletins (publicados são públicos; rascunhos, só admins) e já inclui o boletim de 29/11/2026.
+- `js/editor-boletim.js`: tela **Mais → Administração → Editar boletim**.
+- Toda semana: **Novo boletim (copiar o mais recente)** → ajuste data, tema, texto, avisos, agenda, liturgia, catecismo e motivos → **Publicar**. O app de todos atualiza sozinho, sem GitHub.
+- A liturgia e o catecismo podem ser colados direto do boletim do Word.
+- O arquivo `dados/boletim.json` continua só como reserva (caso o Supabase esteja fora do ar).
