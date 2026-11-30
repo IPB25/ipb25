@@ -68,3 +68,11 @@ Fluxo: a pessoa cria conta → fica "aguardando aprovação" → um admin aprova
 - Quem já tinha conta vê um pop-up no próximo acesso.
 - Admins veem em **Mais → Administração → Autorizações de imagem** quem não autorizou.
 - Imagens de crianças e adolescentes: usar termo em papel assinado pelos responsáveis (Anexo II da cartilha da IPB).
+
+## Galeria de fotos (Google Drive)
+
+- `js/fotos.js`: tela de Fotos (álbuns, envio, aprovação, visualizador).
+- `js/config-fotos.js`: endereço da "ponte" do Google Apps Script (termina em `/exec`).
+- `google-apps-script/Codigo.gs` (fora da pasta do app): código da ponte, colado em script.google.com. Fica na conta Google da mídia e guarda as fotos na pasta **App IPB25 - Fotos** do Drive.
+- Fluxo: admin cria o álbum → membros enviam (o app reduz as fotos para no máximo 1600 px e remove dados de localização) → admin aprova ou recusa em **Fotos → Para aprovar** → as aprovadas aparecem no álbum, com opção de baixar.
+- Ao mudar o `Codigo.gs`, publique de novo em **Implantar → Gerenciar implantações → editar (lápis) → Versão: Nova versão**.

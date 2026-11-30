@@ -70,6 +70,12 @@
 
     async sair() { await sb.auth.signOut(); },
 
+    // "Crachá" de login enviado à ponte de fotos do Google
+    async token() {
+      const { data } = await sb.auth.getSession();
+      return data.session ? data.session.access_token : null;
+    },
+
     // Registra (ou muda) as autorizações de imagem da própria pessoa
     async registrarConsentimento(imagemApp, imagemRedes, versao) {
       exigir(await sb.rpc('registrar_consentimento', { p_imagem_app: imagemApp, p_imagem_redes: imagemRedes, p_versao: versao }));

@@ -453,6 +453,7 @@
     renderAreaConta();
     renderEscala();
     renderAdmin();
+    Fotos.atualizar(estado);
   }
 
   // ----- Janela de conta (entrar, criar conta, esqueci a senha...) -----
@@ -650,6 +651,7 @@
     }));
 
     montarJanelaConta();
+    Fotos.iniciar();
     Conta.iniciar(aoMudarConta);
     mostrarTela();
     window.addEventListener('hashchange', mostrarTela);
