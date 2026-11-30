@@ -6,7 +6,7 @@
 
   Ao mudar arquivos do app, aumente o número da VERSAO abaixo.
 */
-const VERSAO = 'ipb25-v11';
+const VERSAO = 'ipb25-v12';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ARQUIVOS = [
   './js/conta.js',
   './js/config-fotos.js',
   './js/fotos.js',
+  './js/escalas.js',
   './js/editor-boletim.js',
   './js/ler-pdf-boletim.js',
   './js/app.js',

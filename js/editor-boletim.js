@@ -59,6 +59,7 @@
   let editando = null;   // conteúdo em edição
   let erro = '';
   let pdfPendente = null;   // PDF escolhido, enviado junto ao salvar
+  let escalaImportada = null;   // escala lida do PDF (vai para a aba Escalas, nunca para o boletim público)
 
   const tela = () => document.getElementById('editor');
 
@@ -221,6 +222,12 @@
       if (pdfPendente) { msg.textContent = 'Enviando o PDF…'; caminho = await Conta.enviarPdf(conteudo.data, pdfPendente); }
       await Conta.salvarBoletim(conteudo, publicar, caminho);
       pdfPendente = null;
+      if (escalaImportada) {
+        msg.textContent = 'Atualizando a escala…';
+        await Escalas.mesclarDoBoletim(escalaImportada);
+        escalaImportada = null;
+        ctx.avisar('Escala de pregadores e diáconos atualizada na aba Escalas');
+      }
       lista = await Conta.listarBoletins();
       editando = conteudo;
       ctx.avisar(publicar ? 'Boletim publicado' : 'Rascunho salvo');
@@ -298,6 +305,8 @@
         try {
           const lido = await LerPdfBoletim.ler(arquivo);
           if (!lido.data) throw new Error('Não encontrei a data do boletim. Confira se é o PDF certo.');
+          escalaImportada = lido._escala || null;
+          delete lido._escala;
           editando = lido;
           render();
           ctx.avisar('Campos preenchidos pelo PDF: confira e publique');

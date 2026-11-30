@@ -137,7 +137,31 @@
     secoes.forEach((s) => {
       const t = s.titulo.toLowerCase();
 
-      if (t.startsWith('escala')) return;                       // a escala fica na área de membros
+      // Escala de pregadores e diáconos → vai para a aba Escalas (área de membros), nunca para o boletim público
+      if (t.startsWith('escala')) {
+        const linhasEscala = [];
+        let atual = null;
+        s.linhas.forEach((l) => {
+          const esquerda = textoDas(l.partes.filter((p) => p.x < 400));
+          const direita = textoDas(l.partes.filter((p) => p.x >= 400));
+          const d = esquerda.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+          if (d) { atual = { data: `${d[3]}-${d[2]}-${d[1]}`, manha: '', noite: '', diaconos: [] }; linhasEscala.push(atual); }
+          if (!atual) return;
+          if (/^Manh[ãa](\s|$)/i.test(esquerda)) atual.manha = esquerda.replace(/^Manh[ãa]\s*/i, '');
+          else if (/Mensageiro/i.test(esquerda)) atual.noite = esquerda.replace(/^.*Mensageiro\s*/i, '');
+          if (/^Di[áa]c/i.test(direita)) atual.diaconos.push(direita);
+        });
+        if (linhasEscala.length) {
+          b._escala = {
+            mes: linhasEscala[0].data.slice(0, 7),
+            linhas: linhasEscala.map((x) => ({
+              data: x.data,
+              valores: { 'Pregação (manhã)': x.manha, 'Pregação (noite)': x.noite, 'Diáconos': x.diaconos.join(', ') }
+            }))
+          };
+        }
+        return;
+      }
       if (t.includes('dízimo') || t.includes('dizimo')) return;  // Pix e conta já estão no app
 
       if (t.includes('catecismo')) {

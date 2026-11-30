@@ -260,7 +260,7 @@
     const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     return `
       <h1>Agenda</h1>
-      <div class="duas-col">
+      <div class="agenda-coluna">
       <div class="bloco">
         <h2>Próximas datas</h2>
         <div class="cartao">
@@ -275,12 +275,6 @@
               </li>`;
             }).join('')}
           </ul>
-        </div>
-      </div>
-      <div class="bloco">
-        <h2>Nossas programações</h2>
-        <div class="cartao">
-          ${htmlProgramacao(igreja)}
         </div>
       </div>
       </div>`;
@@ -319,20 +313,9 @@
             ${boletim.liturgia[c].map(([ato, ...itens]) => `<h3>${esc(ato)}</h3><ul>${itens.map(itemLiturgia).join('')}</ul>`).join('')}
           </div>`).join('')}</div>
         <p class="nota">* Igreja sentada · ** Igreja de pé · *** Igreja de joelhos</p>
-      </div>
+      </div>`;
 
-      <div class="bloco">
-        <h2>${esc(boletim.catecismo.titulo)}</h2>
-        ${boletim.catecismo.perguntas.map((q) => `
-          <details><summary>Pergunta ${q.n}. ${esc(q.p)}</summary><p>${esc(q.r)}</p></details>`).join('')}
-      </div>
 
-      <div class="bloco">
-        <h2>Motivos de oração</h2>
-        <ul class="etiquetas">${boletim.oracao.map((o) => `<li>${esc(o)}</li>`).join('')}</ul>
-      </div>
-
-      <div class="bloco" id="area-escala"></div>`;
   }
 
   function telaFotos() {
@@ -380,7 +363,7 @@
       <div class="bloco">
         <h2>Em breve</h2>
         <ul class="etiquetas">
-          <li>Bíblia</li><li>Hinário</li><li>Sociedades internas</li><li>Aniversariantes</li><li>Escalas de EBD, mídia e som</li><li>Pedidos de oração</li>
+          <li>Bíblia</li><li>Hinário</li><li>Sociedades internas</li><li>Aniversariantes</li><li>Escala da EBD</li><li>Pedidos de oração</li>
         </ul>
       </div>
       <div class="bloco">
@@ -421,7 +404,7 @@
 
   // ---------- Navegação ----------
 
-  const TELAS = ['inicio', 'agenda', 'boletim', 'fotos', 'mais', 'privacidade', 'editor'];
+  const TELAS = ['inicio', 'agenda', 'boletim', 'escalas', 'fotos', 'mais', 'privacidade', 'editor'];
   function mostrarTela() {
     const atual = TELAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'inicio';
     TELAS.forEach((id) => document.getElementById(id).classList.toggle('ativa', id === atual));
@@ -429,6 +412,7 @@
       a.dataset.aba === (['privacidade', 'editor'].includes(atual) ? 'mais' : atual) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     window.scrollTo(0, 0);
     if (atual === 'editor') EditorBoletim.abrir();
+    if (atual === 'escalas') Escalas.abrir();
     // Quem ainda não respondeu ao termo volta a ver o pop-up ao sair da Política
     if (atual !== 'privacidade' && precisaConsentimento()) abrirJanela('consentimento');
   }
@@ -496,20 +480,6 @@
     }
   }
 
-  async function renderEscala() {
-    const el = document.getElementById('area-escala');
-    if (!aprovado()) {
-      el.innerHTML = `<h2>Escalas</h2>` + (estado.usuario
-        ? '<div class="cartao"><p class="nota">As escalas aparecem aqui assim que seu cadastro for aprovado.</p></div>'
-        : convite('As escalas de pregadores e diáconos são visíveis só para membros.'));
-      return;
-    }
-    el.innerHTML = '<p class="nota">Carregando escala…</p>';
-    try {
-      const escala = await Conta.restrito('escala');
-      el.innerHTML = escala ? htmlEscala(escala) : '<h2>Escalas</h2><p class="nota">Nenhuma escala publicada ainda.</p>';
-    } catch { el.innerHTML = '<p class="nota">Não foi possível carregar a escala.</p>'; }
-  }
 
   async function renderAdmin() {
     const el = document.getElementById('area-admin');
@@ -535,7 +505,7 @@
 
     el.innerHTML = `
       <h1>Administração</h1>
-      <div class="linha-botoes"><a class="botao" href="#editor">Editar boletim</a></div>
+      <div class="linha-botoes"><a class="botao" href="#editor">Editar boletim</a><a class="botao claro" href="#escalas">Editar escalas</a></div>
       <div class="bloco">
         <h2>Aguardando aprovação (${pendentes.length})</h2>
         ${pendentes.length ? `<ul class="lista-simples cartao">${pendentes.map((m) =>
@@ -587,10 +557,12 @@
     if (novo.recuperandoSenha) abrirJanela('nova-senha');
     else if (precisaConsentimento()) abrirJanela('consentimento');
     renderAreaConta();
-    renderEscala();
     renderAdmin();
     Fotos.atualizar(estado);
     renderBarraBoletim();
+    // A aba Escalas só aparece para membros aprovados
+    document.querySelector('.abas [data-aba=escalas]').hidden = !aprovado();
+    if (location.hash === '#escalas') Escalas.abrir();
     if (location.hash === '#editor') EditorBoletim.abrir();
   }
 
@@ -760,7 +732,6 @@
   function renderAbaBoletim() {
     document.getElementById('boletim').innerHTML = telaBoletim({ boletim: boletimVisto || DADOS.boletim });
     renderBarraBoletim();
-    if (typeof renderEscala === 'function') renderEscala();
   }
 
   // Barra do topo da aba Boletim: baixar/imprimir + arquivo de boletins anteriores
@@ -842,7 +813,6 @@
       guardarCacheBoletim(novo);
       renderPublico();
       renderAreaConta();
-      renderEscala();
     } catch { /* sem internet: fica o que já está na tela */ }
   }
 
@@ -888,6 +858,7 @@
 
     montarJanelaConta();
     Fotos.iniciar();
+    Escalas.iniciar({ avisar, estado: () => estado });
     EditorBoletim.iniciar({
       avisar,
       ehAdmin: () => ehAdmin(),

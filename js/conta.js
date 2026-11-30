@@ -140,6 +140,16 @@
       exigir(await sb.from('boletins').delete().eq('data', data));
     },
 
+    // Escalas (uma por mês: chave "escala-AAAA-MM")
+    async mesesDeEscala() {
+      const linhas = exigir(await sb.from('conteudo_restrito').select('chave').like('chave', 'escala-%'));
+      return linhas.map((l) => l.chave.slice(7)).sort();
+    },
+
+    async salvarRestrito(chave, dados) {
+      exigir(await sb.from('conteudo_restrito').upsert({ chave, dados, atualizado_em: new Date().toISOString() }, { onConflict: 'chave' }));
+    },
+
     // Funções de administrador
     async listarMembros() {
       return exigir(await sb.from('membros').select('*').order('criado_em', { ascending: false }));

@@ -99,3 +99,11 @@ O app mostra os ícones oficiais se estes arquivos existirem na pasta `icons/`:
 `instagram.png`, `youtube.png`, `facebook.png` (quadrados, de preferência 96×96 px ou maiores).
 Baixe-os das páginas oficiais de marca de cada rede (Meta Brand Resources para Instagram e Facebook; YouTube Brand Resources).
 Sem os arquivos, aparecem os nomes das redes.
+
+## Aba Escalas
+
+- `supabase/06-escalas.sql`: passa a escala de novembro para o novo formato (uma por mês).
+- `js/escalas.js`: aba **Escalas**, visível só para membros aprovados. Admins clicam em **Editar a escala do mês** → **Incluir todos os domingos do mês** → preenchem → **Salvar**.
+- As funções (Pregação manhã/noite, Diáconos, Som, Mídia) podem ser mudadas por mês, ex.: incluir "Recepção".
+- Ao importar o PDF do boletim, pregadores e diáconos do mês entram sozinhos na escala (sem apagar som e mídia).
+- O membro vê em destaque os dias em que o nome dele aparece.
