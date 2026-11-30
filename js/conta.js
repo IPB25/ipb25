@@ -135,7 +135,8 @@
       }, { onConflict: 'data' }));
     },
 
-    async excluirBoletim(data) {
+    async excluirBoletim(data, pdfPath) {
+      if (pdfPath) await sb.storage.from('boletins').remove([pdfPath]);
       exigir(await sb.from('boletins').delete().eq('data', data));
     },
 

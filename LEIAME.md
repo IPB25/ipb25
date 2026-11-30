@@ -92,3 +92,10 @@ Fluxo: a pessoa cria conta → fica "aguardando aprovação" → um admin aprova
 - Editor → **Importar o PDF do boletim** → confira os campos → **Publicar**. O PDF é guardado junto.
 - Aba Boletim: escolher boletins anteriores, **Baixar PDF** (membros) e **Imprimir ou salvar em PDF** (todos).
 - A escala de pregadores e diáconos não é importada do PDF (fica na área de membros).
+
+## Ícones das redes sociais
+
+O app mostra os ícones oficiais se estes arquivos existirem na pasta `icons/`:
+`instagram.png`, `youtube.png`, `facebook.png` (quadrados, de preferência 96×96 px ou maiores).
+Baixe-os das páginas oficiais de marca de cada rede (Meta Brand Resources para Instagram e Facebook; YouTube Brand Resources).
+Sem os arquivos, aparecem os nomes das redes.

@@ -68,39 +68,36 @@
     return { igreja, boletim: maisNovo, privacidade };
   }
 
-  // Extrai o código do vídeo de qualquer link do YouTube (watch, youtu.be, live, embed, shorts)
-  window.idDoYoutube = (url) => {
-    const m = String(url || '').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|live\/|embed\/|shorts\/))([\w-]{11})/);
-    return m ? m[1] : null;
-  };
 
-  // Botões das redes sociais (texto + seta: sem reproduzir logotipos das marcas)
+  // Redes sociais lado a lado. Se o ícone oficial existir em icons/ (ver LEIAME), ele aparece;
+  // senão, aparece o nome da rede.
   const htmlRedes = (igreja) => `<div class="redes">${(igreja.redes || []).map((r) => `
-    <a class="rede" href="${esc(r.url)}" target="_blank" rel="noopener">
-      <span><strong>${esc(r.nome)}</strong><small>${esc(r.usuario)}</small></span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+    <a class="rede" href="${esc(r.url)}" target="_blank" rel="noopener" aria-label="${esc(r.nome)}: ${esc(r.usuario)}" title="${esc(r.nome)}">
+      ${r.icone ? `<img src="${esc(r.icone)}" alt="" onerror="this.remove()">` : ''}<span>${esc(r.nome)}</span>
     </a>`).join('')}</div>`;
 
-  // Transmissão: mostra a capa do vídeo e só carrega o player do YouTube ao tocar (mais leve e privado)
-  function htmlTransmissao(boletim, igreja) {
-    const id = window.idDoYoutube(boletim.transmissao);
-    if (!id) return '';
-    const hoje = new Date();
-    const iso = new Date(hoje.getTime() - hoje.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    const rotulo = boletim.data === iso ? 'Ao vivo hoje' : 'Transmissão do culto';
+  // Cultos ao vivo no YouTube: horários vêm da programação; o botão abre a live atual do canal
+  function htmlAoVivo(igreja) {
     const canal = (igreja.redes || []).find((r) => r.nome === 'YouTube');
+    if (!canal) return '';
+    const cultos = igreja.programacao.filter((p) => p.dia === 0 && /culto/i.test(p.nome));
+    if (!cultos.length) return '';
+    const agora = new Date();
+    const minutos = agora.getHours() * 60 + agora.getMinutes();
+    const acontecendo = agora.getDay() === 0 && cultos.find((c) => {
+      const [h, m] = c.hora.split(':').map(Number);
+      return minutos >= h * 60 + m - 10 && minutos <= h * 60 + m + 120;
+    });
+    const horas = cultos.map((c) => c.hora.replace(':00', 'h').replace(':', 'h')).join(' e às ');
     return `
-      <div class="bloco transmissao">
-        <div class="sobre">${rotulo}</div>
-        <button class="video-capa" type="button" data-video="${esc(id)}" aria-label="Assistir à transmissão">
-          <img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="" loading="lazy">
-          <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
-        </button>
-        <div class="linha-botoes">
-          <a class="botao claro" href="https://www.youtube.com/watch?v=${esc(id)}" target="_blank" rel="noopener">Abrir no YouTube</a>
-          ${canal ? `<a class="botao claro" href="${esc(canal.url)}" target="_blank" rel="noopener">Ver o canal</a>` : ''}
-        </div>
-      </div>`;
+      <a class="ao-vivo ${acontecendo ? 'agora' : ''}" href="${esc(canal.url.replace(/\/$/, ''))}/live" target="_blank" rel="noopener">
+        <span class="ponto" aria-hidden="true"></span>
+        <span class="ao-vivo-texto">
+          <strong>${acontecendo ? `Agora: ${esc(acontecendo.nome)}` : 'Cultos ao vivo no YouTube'}</strong>
+          <small>Domingos às ${esc(horas)}</small>
+        </span>
+        <span class="botao">Assistir</span>
+      </a>`;
   }
 
   // Cópia do último boletim no aparelho (para abrir rápido e funcionar sem internet)
@@ -159,32 +156,32 @@
       </div>
       </div>
 
-      ${htmlTransmissao(boletim, igreja)}
-      <div class="duas-col">
-      <div class="bloco">
-        <h2>Avisos</h2>
-        ${boletim.avisos.map((a) => `
-          <div class="cartao aviso"><h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p></div>`).join('')}
-      </div>
-
-      <div class="coluna-lateral">
-      <div class="bloco">
-        <h2>Nossas programações</h2>
-        <div class="cartao programacao-compacta">${htmlProgramacao(igreja)}</div>
-      </div>
-      <div class="bloco">
-        <div class="cartao">
-          <div class="sobre">Dízimos e ofertas · Pix (${esc(igreja.pix.tipo)})</div>
-          <div class="pix-chave">${esc(igreja.pix.chave)}</div>
-          <p class="nota">${esc(igreja.pix.favorecido)} · ${esc(igreja.pix.banco)}</p>
-          <div class="linha-botoes"><button class="botao" type="button" data-copiar-pix>Copiar chave Pix</button></div>
+      ${htmlAoVivo(igreja)}
+      <div class="duas-col alinhada">
+        <div class="bloco">
+          <h2>Avisos</h2>
+          ${boletim.avisos.map((a) => `
+            <div class="cartao aviso"><h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p></div>`).join('')}
+        </div>
+        <div class="bloco">
+          <h2>Nossas programações</h2>
+          <div class="cartao programacao-compacta">${htmlProgramacao(igreja)}</div>
         </div>
       </div>
-      <div class="bloco">
-        <h2>Siga a igreja</h2>
-        ${htmlRedes(igreja)}
-      </div>
-      </div>
+      <div class="duas-col alinhada">
+        <div class="bloco">
+          <h2>Dízimos e ofertas</h2>
+          <div class="cartao">
+            <div class="sobre">Pix (${esc(igreja.pix.tipo)})</div>
+            <div class="pix-chave">${esc(igreja.pix.chave)}</div>
+            <p class="nota">${esc(igreja.pix.favorecido)} · ${esc(igreja.pix.banco)}</p>
+            <div class="linha-botoes"><button class="botao" type="button" data-copiar-pix>Copiar chave Pix</button></div>
+          </div>
+        </div>
+        <div class="bloco">
+          <h2>Siga a igreja</h2>
+          ${htmlRedes(igreja)}
+        </div>
       </div>`;
   }
 
@@ -219,6 +216,31 @@
     };
   }
 
+  // Tira do começo do aviso o que já aparece no item da agenda (dia da semana, data, horário, nome)
+  function limparDetalhe(texto, nome) {
+    let t = texto.trim();
+    const inicio = [
+      /^(domingo|segunda|terça|terca|quarta|quinta|sexta|sábado|sabado)(-feira)?\b/i,
+      /^(próxim[oa]|neste|nesta|no|na|dia)\b/i,
+      /^\d{1,2}\/\d{1,2}(\/\d{2,4})?/,
+      /^\d{1,2}\s+de\s+[a-zç]+(\s+de\s+\d{4})?/i,
+      /^(às|as|a partir das)\s+\d{1,2}h(\d{2})?/i,
+      /^\d{1,2}h(\d{2})?/,
+      /^[\s,.:;–—-]+/
+    ];
+    for (let mudou = true; mudou;) {
+      mudou = false;
+      for (const r of inicio) { const n = t.replace(r, '').trimStart(); if (n !== t) { t = n; mudou = true; } }
+      // trecho que repete o fim do nome do evento ("após o Culto Vespertino")
+      const palavras = nome.split(/\s+/);
+      for (let k = 0; k < palavras.length - 1; k++) {
+        const pedaco = palavras.slice(k).join(' ');
+        if (pedaco.split(' ').length >= 2 && t.toLowerCase().startsWith(pedaco.toLowerCase())) { t = t.slice(pedaco.length).trimStart(); mudou = true; break; }
+      }
+    }
+    return t.length > 3 ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+  }
+
   // Agenda = datas especiais + avisos que têm data (o aviso vira o detalhe do dia)
   function agendaCompleta(boletim) {
     const lista = (boletim.agenda || []).map((e) => ({ ...e }));
@@ -228,8 +250,8 @@
       if (!d) return;
       const igual = lista.find((e) => e.data === d.data &&
         (palavras(e.nome).some((w) => palavras(a.titulo + ' ' + a.texto).includes(w))));
-      if (igual) { igual.detalhe = a.texto; if (!igual.hora) igual.hora = d.hora; }
-      else lista.push({ data: d.data, hora: d.hora, nome: a.titulo, detalhe: a.texto });
+      if (igual) { if (!igual.hora) igual.hora = d.hora; igual.detalhe = limparDetalhe(a.texto, igual.nome); }
+      else lista.push({ data: d.data, hora: d.hora, nome: a.titulo, detalhe: limparDetalhe(a.texto, a.titulo) });
     });
     return lista.sort((x, y) => (x.data + x.hora > y.data + y.hora ? 1 : -1));
   }
@@ -741,7 +763,10 @@
     if (typeof renderEscala === 'function') renderEscala();
   }
 
-  // Barra do topo da aba Boletim: escolher boletins anteriores, baixar o PDF, imprimir
+  // Barra do topo da aba Boletim: baixar/imprimir + arquivo de boletins anteriores
+  let arquivoAberto = false;
+  let filtroArquivo = '';
+
   function renderBarraBoletim() {
     const el = document.getElementById('barra-boletim');
     if (!el) return;
@@ -755,14 +780,51 @@
         : `<button class="botao claro" type="button" data-abrir-conta="entrar">Entre para baixar o PDF</button>`;
     }
     el.innerHTML = `
-      ${PUBLICADOS.length > 1 ? `<label class="campo"><span>Boletins publicados</span>
-        <select data-escolher-boletim>
-          ${PUBLICADOS.map((b) => `<option value="${esc(b.data)}" ${b.data === atual ? 'selected' : ''}>${dataBR(b.data)} · ${esc(b.titulo || '')}${b.pdf_path ? ' · PDF' : ''}</option>`).join('')}
-        </select></label>` : ''}
       <div class="linha-botoes">
         ${pdf}
-        <button class="botao claro" type="button" data-imprimir>Imprimir ou salvar em PDF</button>
-      </div>`;
+        <button class="botao claro" type="button" data-imprimir>Imprimir</button>
+        ${PUBLICADOS.length > 1 ? `<button class="botao claro" type="button" data-arquivo aria-expanded="${arquivoAberto}">
+          ${arquivoAberto ? 'Fechar arquivo' : `Boletins anteriores (${PUBLICADOS.length})`}</button>` : ''}
+      </div>
+      ${boletimVisto ? `<p class="nota lendo-antigo">Você está lendo o boletim de ${dataBR(atual)}. <button class="link" type="button" data-ver-boletim="${esc(DADOS.boletim.data)}">Voltar ao mais recente</button></p>` : ''}
+      ${arquivoAberto ? `<div class="cartao arquivo">
+        <label class="campo"><span>Buscar por tema ou data</span>
+          <input type="search" data-filtro-arquivo value="${esc(filtroArquivo)}" placeholder="Ex.: Advento, 11/2026"></label>
+        <div id="lista-arquivo">${htmlListaArquivo(atual)}</div>
+      </div>` : ''}`;
+  }
+
+  // Lista agrupada por mês; o mês mais recente vem aberto
+  function htmlListaArquivo(atual) {
+    const dataBR = (iso) => iso.split('-').reverse().join('/');
+    const f = filtroArquivo.trim().toLowerCase();
+    const itens = PUBLICADOS.filter((b) => !f || (b.titulo || '').toLowerCase().includes(f) || dataBR(b.data).includes(f) || b.data.includes(f));
+    if (!itens.length) return '<p class="nota">Nenhum boletim encontrado.</p>';
+    const meses = {};
+    itens.forEach((b) => (meses[b.data.slice(0, 7)] ||= []).push(b));
+    return Object.entries(meses).map(([chave, lista], i) => {
+      const [ano, mes] = chave.split('-');
+      return `<details ${i === 0 || f ? 'open' : ''}>
+        <summary>${MESES_LONGOS[+mes - 1].replace(/^./, (c) => c.toUpperCase())} de ${ano} <span class="nota">(${lista.length})</span></summary>
+        <ul class="lista-arquivo">${lista.map((b) => `
+          <li class="${b.data === atual ? 'atual' : ''}">
+            <button class="item-arquivo" type="button" data-ver-boletim="${esc(b.data)}">
+              <span class="data-arquivo">${dataBR(b.data).slice(0, 5)}</span>
+              <span>${esc(b.titulo || 'Boletim')}</span>
+            </button>
+            ${b.pdf_path ? '<span class="selo-pdf" title="Tem PDF">PDF</span>' : ''}
+          </li>`).join('')}</ul>
+      </details>`;
+    }).join('');
+  }
+
+  async function verBoletim(data) {
+    try {
+      boletimVisto = data === DADOS.boletim.data ? null : await Conta.boletimDaData(data);
+      arquivoAberto = false;
+      renderAbaBoletim();
+      window.scrollTo(0, 0);
+    } catch { avisar('Não foi possível abrir esse boletim'); }
   }
 
   async function carregarPublicados() {
@@ -835,25 +897,20 @@
     buscarBoletimPublicado();
     carregarPublicados();
 
-    // Aba Boletim: trocar de boletim, baixar PDF, imprimir
-    document.addEventListener('change', async (e) => {
-      if (!e.target.matches('[data-escolher-boletim]')) return;
-      const data = e.target.value;
-      try {
-        boletimVisto = data === DADOS.boletim.data ? null : await Conta.boletimDaData(data);
-        renderAbaBoletim();
-      } catch { avisar('Não foi possível abrir esse boletim'); }
+    // Aba Boletim: arquivo, busca, baixar PDF, imprimir
+    document.addEventListener('input', (e) => {
+      if (!e.target.matches('[data-filtro-arquivo]')) return;
+      filtroArquivo = e.target.value;
+      document.getElementById('lista-arquivo').innerHTML = htmlListaArquivo((boletimVisto || DADOS.boletim).data);
     });
     document.addEventListener('click', async (e) => {
-      const capa = e.target.closest('[data-video]');
-      if (capa) {
-        const quadro = document.createElement('div');
-        quadro.className = 'video';
-        quadro.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(capa.dataset.video)}?autoplay=1&playsinline=1&rel=0"
-          title="Transmissão do culto" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-        capa.replaceWith(quadro);
+      if (e.target.closest('[data-arquivo]')) {
+        arquivoAberto = !arquivoAberto; renderBarraBoletim();
+        if (arquivoAberto) document.querySelector('[data-filtro-arquivo]').focus();
         return;
       }
+      const ver = e.target.closest('[data-ver-boletim]');
+      if (ver) { verBoletim(ver.dataset.verBoletim); return; }
       if (e.target.closest('[data-imprimir]')) {
         document.querySelectorAll('#boletim details').forEach((d) => (d.open = true));   // catecismo aberto no papel
         window.print(); return;

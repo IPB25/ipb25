@@ -93,8 +93,6 @@
           <label class="campo"><span>Título (tema da semana)</span><input name="titulo" type="text" required value="${esc(b.titulo)}"></label>
           <label class="campo"><span>Versículo</span><textarea name="versiculo" rows="2">${esc(b.versiculo && b.versiculo.texto)}</textarea></label>
           <label class="campo"><span>Referência</span><input name="referencia" type="text" placeholder="Ex.: Mt 1.21" value="${esc(b.versiculo && b.versiculo.referencia)}"></label>
-          <label class="campo"><span>Link da transmissão no YouTube <em class="nota">(opcional: cole o link da live do culto)</em></span>
-            <input name="transmissao" type="url" inputmode="url" placeholder="https://youtube.com/live/..." value="${esc(b.transmissao)}"></label>
         </div>
 
         <div class="cartao">
@@ -145,6 +143,10 @@
           <button class="botao claro" type="submit" data-publicar="nao">Salvar como rascunho</button>
           <a class="botao claro" href="#mais">Cancelar</a>
         </div>
+        ${lista && lista.some((x) => x.data === b.data) ? `
+        <div class="zona-excluir">
+          <button class="link excluir" type="button" data-e="excluir">Excluir o boletim de ${dataBR(b.data)}</button>
+        </div>` : ''}
       </form>`;
   }
 
@@ -190,7 +192,6 @@
       data: v('data'),
       titulo: v('titulo'),
       versiculo: { texto: v('versiculo').replace(/^[“"]|[”"]$/g, ''), referencia: v('referencia') },
-      transmissao: v('transmissao'),
       autor: v('autor'),
       pastoral: textoParaParagrafos(form.elements.pastoral.value),
       avisos: [...form.querySelectorAll('[data-linha=aviso]')]
@@ -209,9 +210,6 @@
   async function salvar(form, publicar) {
     const msg = form.querySelector('.mensagem');
     const conteudo = lerFormulario(form);
-    if (conteudo.transmissao && !window.idDoYoutube(conteudo.transmissao)) {
-      msg.className = 'mensagem erro'; msg.textContent = 'O link da transmissão não parece ser do YouTube. Confira ou deixe em branco.'; return;
-    }
     if (!conteudo.data || !conteudo.titulo) {
       msg.className = 'mensagem erro'; msg.textContent = 'Preencha pelo menos a data e o título.'; return;
     }
@@ -234,6 +232,26 @@
     }
   }
 
+  async function excluir(botao) {
+    // Segundo toque confirma (evita exclusão por engano)
+    if (botao.dataset.confirmar !== 'sim') {
+      botao.dataset.confirmar = 'sim';
+      botao.textContent = `Tocar de novo para confirmar: excluir ${dataBR(editando.data)} definitivamente`;
+      return;
+    }
+    botao.disabled = true;
+    try {
+      const item = lista.find((x) => x.data === editando.data);
+      await Conta.excluirBoletim(editando.data, item && item.pdf_path);
+      lista = await Conta.listarBoletins();
+      editando = lista.length ? lista[0].conteudo : null;
+      pdfPendente = null;
+      ctx.avisar('Boletim excluído');
+      ctx.aoPublicar();
+      render();
+    } catch (e) { botao.disabled = false; ctx.avisar(e.message); }
+  }
+
   async function carregar() {
     erro = ''; lista = null; render();
     try {
@@ -254,6 +272,7 @@
         alvo.lastElementChild.querySelector('input').focus();
       }
       if (b.dataset.e === 'remover') b.closest('.repetidor-linha').remove();
+      if (b.dataset.e === 'excluir') excluir(b);
       if (b.dataset.e === 'novo') {
         const base = (lista[0] && lista[0].conteudo) || ctx.boletimAtual();
         // Copia tudo do mais recente (liturgia, motivos...) e troca a data
@@ -261,7 +280,6 @@
         // Datas da agenda que já passaram não entram na cópia
         const hoje = new Date().toISOString().slice(0, 10);
         editando.agenda = (editando.agenda || []).filter((e) => e.data >= hoje);
-        editando.transmissao = '';
         render();
         ctx.avisar('Cópia criada: ajuste os textos e publique');
       }

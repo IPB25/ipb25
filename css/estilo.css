@@ -382,27 +382,49 @@ code { font-size: .92em; background: var(--papel); padding: 1px 5px; border-radi
 .programacao-compacta .dia-rotulo:first-child { margin-top: 0; }
 .eventos .detalhe { margin: 4px 0 0; font-size: 14px; color: var(--tinta-suave); line-height: 1.45; }
 .eventos li { align-items: flex-start; }
+
+
+
+/* ---------- Início: linhas alinhadas ---------- */
+.duas-col.alinhada > .bloco { margin: 28px 0 0; }
 @media (min-width: 900px) {
-  .coluna-lateral > .bloco:first-child { margin-top: 28px; }
+  .duas-col.alinhada { align-items: start; }
+  .duas-col.alinhada > .bloco > h2 { margin-top: 0; }
 }
 
-/* ---------- Redes sociais ---------- */
-.redes { display: grid; gap: 8px; }
-.rede { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 14px; background: var(--cartao); border: 1px solid var(--linha); color: var(--tinta); text-decoration: none; }
-.rede span { display: flex; flex-direction: column; line-height: 1.25; }
-.rede strong { font-family: var(--fonte-titulo); font-weight: 400; font-size: 18px; color: var(--titulo); }
-.rede small { color: var(--tinta-suave); font-size: 13px; overflow-wrap: anywhere; }
-.rede svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--ouro); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* ---------- Redes sociais (lado a lado) ---------- */
+.redes { display: flex; flex-wrap: wrap; gap: 12px; }
+.rede { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 64px; min-height: 64px; padding: 10px 16px; border-radius: 16px; background: var(--cartao); border: 1px solid var(--linha); color: var(--titulo); text-decoration: none; font-weight: 600; font-size: 15px; }
 .rede:hover { border-color: var(--ouro); }
+.rede img { width: 36px; height: 36px; object-fit: contain; display: block; }
+.rede img + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }   /* com ícone, o nome fica só para leitores de tela */
+.rede:has(img) { padding: 12px; }
 
-/* ---------- Transmissão do YouTube ---------- */
-.transmissao .video-capa, .transmissao .video { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
-.video-capa { padding: 0; border: 0; cursor: pointer; }
-.video-capa img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; }
-.video-capa .play { position: absolute; inset: 0; margin: auto; width: 72px; height: 72px; border-radius: 50%; background: var(--verde); display: grid; place-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
-.video-capa .play svg { width: 34px; height: 34px; fill: #F3ECDE; margin-left: 4px; }
-.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-@media (min-width: 900px) {
-  .transmissao { max-width: 760px; }
-}
-@media print { .transmissao { display: none; } }
+/* ---------- Cultos ao vivo ---------- */
+.ao-vivo { display: flex; align-items: center; gap: 14px; margin-top: 20px; padding: 14px 16px; border-radius: 16px; background: var(--cartao); border: 1px solid var(--linha); color: var(--tinta); text-decoration: none; }
+.ao-vivo .ponto { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--tinta-suave); }
+.ao-vivo.agora { border-color: #B3261E; }
+.ao-vivo.agora .ponto { background: #D93025; box-shadow: 0 0 0 4px rgba(217,48,37,.18); animation: pulsar 1.6s ease-in-out infinite; }
+@keyframes pulsar { 50% { box-shadow: 0 0 0 8px rgba(217,48,37,.05); } }
+@media (prefers-reduced-motion: reduce) { .ao-vivo.agora .ponto { animation: none; } }
+.ao-vivo-texto { flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
+.ao-vivo-texto strong { font-family: var(--fonte-titulo); font-weight: 400; font-size: 19px; color: var(--titulo); }
+.ao-vivo-texto small { color: var(--tinta-suave); font-size: 14px; }
+.ao-vivo .botao { flex: none; }
+@media print { .ao-vivo { display: none; } }
+
+/* ---------- Arquivo de boletins ---------- */
+.arquivo { margin-top: 14px; }
+.arquivo input[type=search] { width: 100%; min-height: 44px; font: 16px var(--fonte-texto); padding: 0 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); }
+.arquivo details { padding: 8px 0; }
+.lista-arquivo { list-style: none; margin: 6px 0 0; padding: 0; }
+.lista-arquivo li { display: flex; align-items: center; gap: 8px; border-radius: 10px; }
+.lista-arquivo li.atual { background: var(--papel); }
+.item-arquivo { flex: 1; display: flex; gap: 12px; align-items: baseline; min-height: 44px; padding: 8px; border: 0; background: none; color: var(--tinta); font: 15px var(--fonte-texto); text-align: left; cursor: pointer; }
+.item-arquivo:hover span:last-child { text-decoration: underline; }
+.data-arquivo { font-family: var(--fonte-titulo); color: var(--titulo); font-size: 17px; flex: none; }
+.selo-pdf { flex: none; font-size: 11px; font-weight: 700; color: var(--ouro); border: 1px solid var(--ouro); border-radius: 6px; padding: 1px 6px; margin-right: 8px; }
+.lendo-antigo { margin: 10px 0 0; }
+.lendo-antigo .link { min-height: 0; padding: 0; }
+.zona-excluir { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--linha); }
+.link.excluir { color: light-dark(#A1311F, #F0A08F); }

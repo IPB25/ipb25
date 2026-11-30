@@ -75,17 +75,20 @@
     {
       "nome": "Instagram",
       "usuario": "@ipb25deagosto",
-      "url": "https://www.instagram.com/ipb25deagosto/"
+      "url": "https://www.instagram.com/ipb25deagosto/",
+      "icone": "icons/instagram.png"
     },
     {
       "nome": "YouTube",
       "usuario": "@igrejapresbiteriana25deagosto",
-      "url": "https://www.youtube.com/@igrejapresbiteriana25deagosto"
+      "url": "https://www.youtube.com/@igrejapresbiteriana25deagosto",
+      "icone": "icons/youtube.png"
     },
     {
       "nome": "Facebook",
       "usuario": "ipb25caxias",
-      "url": "https://www.facebook.com/ipb25caxias"
+      "url": "https://www.facebook.com/ipb25caxias",
+      "icone": "icons/facebook.png"
     }
   ]
 }
