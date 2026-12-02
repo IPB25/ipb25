@@ -157,6 +157,7 @@
       </div>
 
       ${htmlAoVivo(igreja)}
+      <div id="videos-canal"></div>
       <div class="duas-col alinhada">
         <div class="bloco">
           <h2>Avisos</h2>
@@ -725,8 +726,76 @@
   let PUBLICADOS = [];       // lista de boletins publicados (data, título, PDF)
   let boletimVisto = null;   // boletim anterior escolhido na aba Boletim (null = o mais recente)
 
+  // ---------- Vídeos recentes do canal (via ponte do Google; só aparece se o ID do canal estiver configurado) ----------
+  let VIDEOS_CANAL = (() => { try { return JSON.parse(localStorage.getItem('ipb25-videos-canal') || '[]'); } catch { return []; } })();
+
+  function renderVideosCanal() {
+    const el = document.getElementById('videos-canal');
+    if (!el) return;
+    const lista = VIDEOS_CANAL.slice(0, 6);
+    if (!lista.length) { el.innerHTML = ''; return; }
+    const canal = (DADOS.igreja.redes || []).find((r) => r.nome === 'YouTube');
+    const dataCurta = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', ''); };
+    el.innerHTML = `<div class="bloco videos-canal">
+      <div class="cabeca-faixa">
+        <h2>Cultos e mensagens recentes</h2>
+        ${canal ? `<a class="link" href="${esc(canal.url.replace(/\/$/, ''))}/videos" target="_blank" rel="noopener">Ver todos no canal</a>` : ''}
+      </div>
+      <ul class="faixa-videos">
+        ${lista.map((v) => `<li><button type="button" class="cartao-video" data-tocar-canal="${esc(v.id)}" data-titulo="${esc(v.titulo)}">
+          <span class="capa-video"><img src="https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg" alt="" loading="lazy">
+            <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span>
+          <strong>${esc(v.titulo)}</strong>
+          <small>${esc(dataCurta(v.publicado))}</small>
+        </button></li>`).join('')}
+      </ul>
+    </div>`;
+  }
+
+  async function carregarVideosCanal() {
+    const ponte = (window.CONFIG_FOTOS || {}).url || '';
+    if (!/^https:\/\/script\.google\.com\//.test(ponte)) return;
+    try {
+      const r = await (await fetch(ponte + '?acao=videosCanal')).json();
+      if (!r.ok || !Array.isArray(r.dados)) return;
+      VIDEOS_CANAL = r.dados;
+      try { localStorage.setItem('ipb25-videos-canal', JSON.stringify(VIDEOS_CANAL)); } catch { /* sem espaço */ }
+      renderVideosCanal();
+    } catch { /* sem internet: fica o que já estava guardado */ }
+  }
+
+  // Player em tela cheia (abre por cima do app)
+  function tocarVideo(id, titulo) {
+    let el = document.getElementById('player-video');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'player-video'; el.className = 'player-video';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+      document.body.appendChild(el);
+      el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('[data-fechar-video]')) fecharVideo(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && el.classList.contains('aberto')) fecharVideo(); });
+    }
+    el.innerHTML = `<div class="player-caixa">
+        <div class="player-quadro"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0"
+          title="${esc(titulo || 'Vídeo')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+        <div class="player-barra">
+          <strong>${esc(titulo || '')}</strong>
+          <div class="linha-botoes">
+            <a class="botao claro" href="https://www.youtube.com/watch?v=${encodeURIComponent(id)}" target="_blank" rel="noopener">Abrir no YouTube</a>
+            <button class="botao" type="button" data-fechar-video>Fechar</button>
+          </div>
+        </div>
+      </div>`;
+    el.classList.add('aberto');
+  }
+  function fecharVideo() {
+    const el = document.getElementById('player-video');
+    el.classList.remove('aberto'); el.innerHTML = '';   // tira o iframe para o vídeo parar
+  }
+
   function renderPublico() {
     document.getElementById('inicio').innerHTML = telaInicio(DADOS);
+    renderVideosCanal();
     document.getElementById('agenda').innerHTML = telaAgenda(DADOS);
     renderAbaBoletim();
   }
@@ -924,6 +993,11 @@
     });
     buscarBoletimPublicado();
     carregarPublicados();
+    carregarVideosCanal();
+    document.addEventListener('click', (e) => {
+      const v = e.target.closest('[data-tocar-canal]');
+      if (v) tocarVideo(v.dataset.tocarCanal, v.dataset.titulo);
+    });
 
     // Aba Boletim: arquivo, busca, baixar PDF, imprimir
     document.addEventListener('input', (e) => {

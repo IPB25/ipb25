@@ -123,3 +123,9 @@ O botão **Imprimir** gera uma versão própria para papel: cabeçalho e rodapé
 - Vídeos ficam no YouTube como "Não listado" e tocam dentro do álbum. Opcional: link do Google Drive para baixar o arquivo.
 - Cada álbum pode ter um link de pasta do Google Drive (ou álbum compartilhado do Google Fotos) para os membros enviarem vídeos.
 - Admin: dentro do álbum → **Editar vídeos**. Os dados ficam no Supabase (conteudo_restrito, chave `videos-<id do álbum>`), visíveis só para membros.
+
+## Vídeos recentes do canal (Início)
+
+- A ponte (`Codigo.gs`) lê a lista pública dos últimos vídeos do canal e o app mostra os 6 mais recentes no Início, para todos.
+- Para ativar: no Apps Script, preencha `const YOUTUBE_CANAL = 'UC...';` com o ID do canal e publique uma nova versão. Enquanto estiver vazio, a faixa fica escondida.
+- Shorts ficam de fora (`IGNORAR_SHORTS = true`). A lista é atualizada a cada 30 minutos.
