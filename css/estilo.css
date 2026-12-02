@@ -536,3 +536,21 @@ code { font-size: .92em; background: var(--papel); padding: 1px 5px; border-radi
 .marcador { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: rgba(0,0,0,.25); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .foto.marcada .marcador { background: var(--verde) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat; }
 @media (min-width: 900px) { .barra-selecao { top: 72px; } }
+
+/* ---------- Vídeos do álbum ---------- */
+.videos-album h2, .titulo-fotos { font-size: 24px; margin-bottom: 10px; }
+.titulo-fotos { margin-top: 28px; }
+.grade-videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.video-item .video-capa, .video-item .video { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
+.video-capa { padding: 0; border: 0; cursor: pointer; }
+.video-capa img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; }
+.video-capa .play { position: absolute; inset: 0; margin: auto; width: 60px; height: 60px; border-radius: 50%; background: var(--verde); display: grid; place-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.video-capa .play svg { width: 28px; height: 28px; fill: #F3ECDE; margin-left: 3px; }
+.video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-legenda { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 6px; }
+.video-legenda strong { font-weight: 600; }
+.video-legenda .link { min-height: 0; padding: 0; }
+.videos-album .linha-botoes { margin-top: 14px; }
+.editor-videos .cartao { margin-bottom: 12px; }
+.editor-videos input { width: 100%; min-height: 44px; font: 16px var(--fonte-texto); padding: 0 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--papel); color: var(--tinta); }
+.editor-videos [data-lista-videos] + .botao { margin-bottom: 12px; }

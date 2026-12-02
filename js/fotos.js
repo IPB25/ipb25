@@ -64,6 +64,92 @@
   let selecionadas = new Set();      // ids das fotos marcadas
   let prontasParaSalvar = null;      // arquivos baixados, esperando o toque em "Salvar"
   const MAX_SELECAO = 50;
+  let editandoVideos = false;        // painel de vídeos aberto (admins)
+
+  // ---------- Vídeos do álbum (YouTube) ----------
+  // Guardados no Supabase (conteudo_restrito, chave "videos-<id do álbum>"):
+  // { videos: [{ titulo, url, baixar }], envio: "link da pasta para os membros enviarem vídeos" }
+  const idDoYoutube = (url) => {
+    const m = String(url || '').match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|live\/|embed\/|shorts\/))([\w-]{11})/);
+    return m ? m[1] : null;
+  };
+  // Links aceitos para baixar e para enviar: só Google Drive e Google Fotos
+  const linkGoogle = (url) => /^https:\/\/(drive\.google\.com|photos\.google\.com|photos\.app\.goo\.gl)\//.test(String(url || '').trim());
+
+  function htmlVideos() {
+    const v = albumAberto.videos;
+    if (v === null) return '';
+    if (editandoVideos) return htmlEditarVideos();
+    const lista = v.videos || [];
+    if (!lista.length && !v.envio && !ehAdmin()) return '';
+    return `<div class="bloco videos-album">
+      <h2>Vídeos</h2>
+      ${lista.length ? `<div class="grade-videos">${lista.map((x) => {
+        const id = idDoYoutube(x.url);
+        return id ? `<div class="video-item">
+          <button class="video-capa" type="button" data-f="tocar-video" data-video="${esc(id)}" aria-label="Assistir: ${esc(x.titulo || 'vídeo')}">
+            <img src="https://i.ytimg.com/vi/${esc(id)}/hqdefault.jpg" alt="" loading="lazy">
+            <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+          </button>
+          <div class="video-legenda">
+            <strong>${esc(x.titulo || 'Vídeo')}</strong>
+            ${linkGoogle(x.baixar) ? `<a class="link" href="${esc(x.baixar)}" target="_blank" rel="noopener">Baixar vídeo</a>` : ''}
+          </div>
+        </div>` : '';
+      }).join('')}</div>` : '<p class="nota">Nenhum vídeo neste álbum ainda.</p>'}
+      <div class="linha-botoes">
+        ${linkGoogle(v.envio) ? `<a class="botao claro" href="${esc(v.envio)}" target="_blank" rel="noopener">Enviar vídeos deste evento</a>` : ''}
+        ${ehAdmin() ? '<button class="botao claro" type="button" data-f="editar-videos">Editar vídeos</button>' : ''}
+      </div>
+      ${linkGoogle(v.envio) ? '<p class="nota">O envio abre a pasta do evento no Google. A equipe de mídia escolhe o que vai para o álbum.</p>' : ''}
+    </div>`;
+  }
+
+  const linhaVideo = (x = {}) => `<div class="cartao linha-video" data-linha-video>
+      <label class="campo"><span>Título</span><input type="text" name="titulo" value="${esc(x.titulo)}" placeholder="Ex.: Coral no Culto de Natal"></label>
+      <label class="campo"><span>Link do YouTube <em class="nota">(publique como “Não listado”)</em></span><input type="url" name="url" value="${esc(x.url)}" placeholder="https://youtu.be/..."></label>
+      <label class="campo"><span>Link para baixar <em class="nota">(opcional: arquivo no Google Drive)</em></span><input type="url" name="baixar" value="${esc(x.baixar)}" placeholder="https://drive.google.com/..."></label>
+      <button class="link remover" type="button" data-f="remover-video">Remover vídeo</button>
+    </div>`;
+
+  function htmlEditarVideos() {
+    const v = albumAberto.videos;
+    return `<form class="bloco editor-videos" data-form-fotos="videos" novalidate>
+      <h2>Editar vídeos</h2>
+      <div data-lista-videos>${(v.videos || []).map(linhaVideo).join('')}</div>
+      <button class="botao claro" type="button" data-f="adicionar-video">+ Adicionar vídeo</button>
+      <div class="cartao">
+        <label class="campo"><span>Link para os membros enviarem vídeos <em class="nota">(pasta do Google Drive ou álbum compartilhado do Google Fotos)</em></span>
+          <input type="url" name="envio" value="${esc(v.envio)}" placeholder="https://drive.google.com/drive/folders/..."></label>
+      </div>
+      <p class="mensagem" role="status"></p>
+      <div class="linha-botoes">
+        <button class="botao" type="submit">Salvar vídeos</button>
+        <button class="botao claro" type="button" data-f="cancelar-videos">Cancelar</button>
+      </div>
+    </form>`;
+  }
+
+  async function salvarVideos(form) {
+    const msg = form.querySelector('.mensagem');
+    const videos = [...form.querySelectorAll('[data-linha-video]')].map((l) => ({
+      titulo: l.querySelector('[name=titulo]').value.trim(),
+      url: l.querySelector('[name=url]').value.trim(),
+      baixar: l.querySelector('[name=baixar]').value.trim()
+    })).filter((x) => x.url || x.titulo);
+    const envio = form.envio.value.trim();
+    const ruim = videos.find((x) => !idDoYoutube(x.url));
+    if (ruim) { msg.className = 'mensagem erro'; msg.textContent = `O link de “${ruim.titulo || 'um vídeo'}” não é do YouTube.`; return; }
+    const baixarRuim = videos.find((x) => x.baixar && !linkGoogle(x.baixar));
+    if (baixarRuim) { msg.className = 'mensagem erro'; msg.textContent = 'O link para baixar precisa ser do Google Drive.'; return; }
+    if (envio && !linkGoogle(envio)) { msg.className = 'mensagem erro'; msg.textContent = 'O link de envio precisa ser do Google Drive ou do Google Fotos.'; return; }
+    form.querySelector('[type=submit]').disabled = true;
+    try {
+      const dados = { videos, envio };
+      await Conta.salvarRestrito('videos-' + albumAberto.id, dados);
+      albumAberto.videos = dados; editandoVideos = false; render(); avisar('Vídeos salvos');
+    } catch (e) { msg.className = 'mensagem erro'; msg.textContent = e.message; form.querySelector('[type=submit]').disabled = false; }
+  }
 
   const aprovado = () => estado.membro && estado.membro.status === 'aprovado';
   const ehAdmin = () => aprovado() && estado.membro.papel === 'admin';
@@ -185,7 +271,8 @@
       <div class="sobre">${esc(dataBR(a.data))}</div>
       <h1>${esc(a.nome)}</h1>
       ${selecionando ? '' : htmlBarra()}
-      ${fotos && fotos.length ? htmlBarraSelecao() : ''}
+      ${selecionando ? '' : htmlVideos()}
+      ${fotos && fotos.length ? `<h2 class="titulo-fotos">Fotos</h2>${htmlBarraSelecao()}` : ''}
       <div class="bloco">
         ${fotos === null ? '<p class="nota">Carregando fotos…</p>'
           : !fotos.length ? '<div class="cartao"><p>Este álbum ainda não tem fotos aprovadas.</p></div>'
@@ -309,10 +396,14 @@
 
   async function abrirAlbum(id) {
     const a = albuns.find((x) => x.id === id);
-    albumAberto = { ...a, fotos: null };
-    painel = null; render(); window.scrollTo(0, 0);
+    albumAberto = { ...a, fotos: null, videos: null };
+    painel = null; editandoVideos = false; render(); window.scrollTo(0, 0);
+    const pedidoVideos = Conta.restrito('videos-' + id)
+      .then((v) => { albumAberto.videos = v || { videos: [], envio: '' }; })
+      .catch(() => { albumAberto.videos = { videos: [], envio: '' }; });
     try { albumAberto.fotos = await api('fotos', { album: id }); }
     catch (e) { avisar(e.message); albumAberto.fotos = []; }
+    await pedidoVideos;
     render();
   }
 
@@ -466,7 +557,7 @@
       if (f === 'abrir-novo-album') { painel = painel === 'novo-album' ? null : 'novo-album'; render(); }
       if (f === 'fechar-painel') { painel = null; render(); }
       if (f === 'abrir-album') abrirAlbum(b.dataset.id);
-      if (f === 'voltar') { albumAberto = null; selecionando = false; selecionadas = new Set(); prontasParaSalvar = null; render(); }
+      if (f === 'voltar') { albumAberto = null; editandoVideos = false; selecionando = false; selecionadas = new Set(); prontasParaSalvar = null; render(); }
       if (f === 'selecionar') { selecionando = true; painel = null; render(); }
       if (f === 'cancelar-selecao') sairDaSelecao();
       if (f === 'marcar') {
@@ -486,6 +577,17 @@
         prontasParaSalvar = null; render();
       }
       if (f === 'baixar-selecionadas') baixarSelecionadas(b);
+      if (f === 'editar-videos') { editandoVideos = true; render(); }
+      if (f === 'cancelar-videos') { editandoVideos = false; render(); }
+      if (f === 'adicionar-video') { el.querySelector('[data-lista-videos]').insertAdjacentHTML('beforeend', linhaVideo()); el.querySelector('[data-lista-videos]').lastElementChild.querySelector('input').focus(); }
+      if (f === 'remover-video') b.closest('[data-linha-video]').remove();
+      if (f === 'tocar-video') {
+        const quadro = document.createElement('div');
+        quadro.className = 'video';
+        quadro.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.video)}?autoplay=1&playsinline=1&rel=0"
+          title="Vídeo do álbum" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+        b.replaceWith(quadro);
+      }
       if (f === 'salvar-celular') salvarNoCelular();
       if (f === 'ver-foto') mostrarFoto(Number(b.dataset.i));
       if (f === 'ver-pendente') verPendente(b.dataset.id);
@@ -499,6 +601,7 @@
       e.preventDefault();
       if (form.dataset.formFotos === 'enviar') enviarFotos(form);
       if (form.dataset.formFotos === 'novo-album') criarAlbum(form);
+      if (form.dataset.formFotos === 'videos') salvarVideos(form);
     });
   }
 

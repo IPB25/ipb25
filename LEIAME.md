@@ -117,3 +117,9 @@ O botão **Imprimir** gera uma versão própria para papel: cabeçalho e rodapé
 - `js/texto-rico.js`: negrito, itálico, sublinhado e cores da paleta (verde, dourado, vinho, azul, cinza).
 - No editor do boletim, selecione o trecho e use a barra. Ao colar do Word, negrito e itálico são mantidos; o resto é limpo por segurança.
 - O texto formatado aparece no app e na impressão.
+
+## Vídeos nos álbuns
+
+- Vídeos ficam no YouTube como "Não listado" e tocam dentro do álbum. Opcional: link do Google Drive para baixar o arquivo.
+- Cada álbum pode ter um link de pasta do Google Drive (ou álbum compartilhado do Google Fotos) para os membros enviarem vídeos.
+- Admin: dentro do álbum → **Editar vídeos**. Os dados ficam no Supabase (conteudo_restrito, chave `videos-<id do álbum>`), visíveis só para membros.

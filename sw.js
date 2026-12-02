@@ -6,7 +6,7 @@
 
   Ao mudar arquivos do app, aumente o número da VERSAO abaixo.
 */
-const VERSAO = 'ipb25-v17';
+const VERSAO = 'ipb25-v18';
 const ARQUIVOS = [
   './',
   './index.html',
