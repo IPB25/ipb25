@@ -60,6 +60,10 @@
   let painel = null;          // 'enviar' | 'novo-album' | null
   let carregando = false;
   let erroGeral = '';
+  let selecionando = false;          // modo de seleção no álbum
+  let selecionadas = new Set();      // ids das fotos marcadas
+  let prontasParaSalvar = null;      // arquivos baixados, esperando o toque em "Salvar"
+  const MAX_SELECAO = 50;
 
   const aprovado = () => estado.membro && estado.membro.status === 'aprovado';
   const ehAdmin = () => aprovado() && estado.membro.papel === 'admin';
@@ -180,13 +184,39 @@
     return `<button class="link" type="button" data-f="voltar">← Todos os álbuns</button>
       <div class="sobre">${esc(dataBR(a.data))}</div>
       <h1>${esc(a.nome)}</h1>
-      ${htmlBarra()}
+      ${selecionando ? '' : htmlBarra()}
+      ${fotos && fotos.length ? htmlBarraSelecao() : ''}
       <div class="bloco">
         ${fotos === null ? '<p class="nota">Carregando fotos…</p>'
           : !fotos.length ? '<div class="cartao"><p>Este álbum ainda não tem fotos aprovadas.</p></div>'
-          : `<ul class="grade-fotos">${fotos.map((f, i) => `<li><button type="button" class="foto" data-f="ver-foto" data-i="${i}" aria-label="Ampliar foto ${i + 1}">
-              <img src="${esc(miniatura(f.id, 400))}" alt="" loading="lazy"></button></li>`).join('')}</ul>`}
+          : `<ul class="grade-fotos ${selecionando ? 'selecionando' : ''}">${fotos.map((f, i) => `<li>
+              <button type="button" class="foto ${selecionadas.has(f.id) ? 'marcada' : ''}" data-f="${selecionando ? 'marcar' : 'ver-foto'}" data-i="${i}"
+                aria-label="${selecionando ? (selecionadas.has(f.id) ? 'Desmarcar' : 'Marcar') : 'Ampliar'} foto ${i + 1}" ${selecionando ? `aria-pressed="${selecionadas.has(f.id)}"` : ''}>
+                <img src="${esc(miniatura(f.id, 400))}" alt="" loading="lazy">
+                ${selecionando ? '<span class="marcador" aria-hidden="true"></span>' : ''}
+              </button></li>`).join('')}</ul>`}
       </div>`;
+  }
+
+  // Barra de seleção: escolher fotos e baixar todas de uma vez
+  function htmlBarraSelecao() {
+    if (!selecionando) {
+      return `<div class="linha-botoes barra-selecao-inicio">
+        <button class="botao claro" type="button" data-f="selecionar">Selecionar fotos para baixar</button>
+      </div>`;
+    }
+    const n = selecionadas.size;
+    return `<div class="barra-selecao" role="toolbar" aria-label="Fotos selecionadas">
+      <strong>${n} ${n === 1 ? 'selecionada' : 'selecionadas'}</strong>
+      <div class="linha-botoes">
+        ${prontasParaSalvar
+          ? `<button class="botao" type="button" data-f="salvar-celular">Salvar ${prontasParaSalvar.length} no celular</button>`
+          : `<button class="botao" type="button" data-f="baixar-selecionadas" ${n ? '' : 'disabled'}>Baixar</button>`}
+        <button class="botao claro" type="button" data-f="marcar-todas">${n === albumAberto.fotos.length ? 'Desmarcar todas' : 'Marcar todas'}</button>
+        <button class="botao claro" type="button" data-f="cancelar-selecao">Cancelar</button>
+      </div>
+      <p class="mensagem" id="msg-download" role="status"></p>
+    </div>`;
   }
 
   // ---------- Visualizador (ampliar, baixar, navegar) ----------
@@ -256,15 +286,25 @@
   }
 
   // ---------- Carregamentos ----------
+  // Cópia da lista de álbuns no aparelho: a tela abre na hora e atualiza em seguida
+  const lerAlbunsGuardados = () => { try { return JSON.parse(localStorage.getItem('ipb25-albuns') || 'null'); } catch { return null; } };
+  const guardarAlbuns = (l) => { try { localStorage.setItem('ipb25-albuns', JSON.stringify(l)); } catch { /* sem espaço: tudo bem */ } };
+
   async function carregarAlbuns() {
     if (carregando) return;
     carregando = true; erroGeral = '';
+    if (albuns === null) { const guardados = lerAlbunsGuardados(); if (guardados) { albuns = guardados; render(); } }
+    // Álbuns primeiro; as fotos para aprovar (admins) chegam logo depois, sem segurar a tela
+    const pedidoPendentes = ehAdmin() ? api('pendentes').then((p) => { pendentes = p; render(); }).catch(() => { pendentes = []; render(); }) : null;
     try {
-      const [lista, pend] = await Promise.all([api('albuns'), ehAdmin() ? api('pendentes') : Promise.resolve(null)]);
-      albuns = lista; pendentes = pend;
-    } catch (e) { erroGeral = e.message.includes('fetch') ? 'Sem conexão com a galeria. Verifique a internet.' : e.message; }
+      albuns = await api('albuns');
+      guardarAlbuns(albuns);
+    } catch (e) {
+      if (!albuns) erroGeral = e.message.includes('fetch') ? 'Sem conexão com a galeria. Verifique a internet.' : e.message;
+    }
     carregando = false;
     render();
+    await pedidoPendentes;
   }
 
   async function abrirAlbum(id) {
@@ -276,6 +316,91 @@
     render();
   }
 
+  // ---------- Download de várias fotos ----------
+  const ehIphone = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ehAndroid = () => /Android/i.test(navigator.userAgent);
+
+  function base64ParaArquivo(item) {
+    const binario = atob(item.base64);
+    const bytes = new Uint8Array(binario.length);
+    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+    return new File([bytes], item.nome, { type: item.tipo || 'image/jpeg' });
+  }
+
+  function baixarArquivo(blob, nome) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+
+  function carregarJSZip() {
+    if (window.JSZip) return Promise.resolve(window.JSZip);
+    return new Promise((ok, falha) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+      sc.onload = () => ok(window.JSZip); sc.onerror = () => falha(new Error('Não foi possível preparar o arquivo .zip'));
+      document.head.appendChild(sc);
+    });
+  }
+
+  function atualizarBarraSelecao() {
+    const barra = tela().querySelector('.barra-selecao');
+    if (barra) barra.outerHTML = htmlBarraSelecao();
+  }
+  const msgDownload = (t, erro) => { const m = tela().querySelector('#msg-download'); if (m) { m.className = 'mensagem' + (erro ? ' erro' : ''); m.textContent = t; } };
+
+  async function baixarSelecionadas(botao) {
+    const ids = albumAberto.fotos.map((f) => f.id).filter((id) => selecionadas.has(id));
+    if (!ids.length) return;
+    botao.disabled = true;
+    const arquivos = [];
+    try {
+      for (let i = 0; i < ids.length; i += 10) {   // a ponte entrega em partes de até 10
+        msgDownload(`Preparando ${Math.min(i + 10, ids.length)} de ${ids.length}…`);
+        const parte = await api('arquivos', { ids: ids.slice(i, i + 10) });
+        parte.forEach((item) => arquivos.push(base64ParaArquivo(item)));
+      }
+    } catch (e) { botao.disabled = false; msgDownload(e.message, true); return; }
+
+    if (ehIphone() || ehAndroid()) {
+      // No celular, salvar precisa de um toque novo (regra dos navegadores)
+      prontasParaSalvar = arquivos;
+      atualizarBarraSelecao();
+      msgDownload('Pronto! Toque em “Salvar no celular”.');
+      return;
+    }
+    // Computador: 1 foto baixa direto; várias vêm num arquivo .zip
+    try {
+      if (arquivos.length === 1) baixarArquivo(arquivos[0], arquivos[0].name);
+      else {
+        msgDownload('Montando o arquivo .zip…');
+        const JSZip = await carregarJSZip();
+        const zip = new JSZip();
+        arquivos.forEach((f) => zip.file(f.name, f));
+        baixarArquivo(await zip.generateAsync({ type: 'blob' }), `Fotos - ${albumAberto.nome}.zip`);
+      }
+      avisar(`${arquivos.length} ${arquivos.length === 1 ? 'foto baixada' : 'fotos baixadas'}`);
+      sairDaSelecao();
+    } catch (e) { botao.disabled = false; msgDownload(e.message, true); }
+  }
+
+  async function salvarNoCelular() {
+    const arquivos = prontasParaSalvar;
+    // iPhone (e Android quando aceitar): menu de compartilhar → "Salvar imagens"
+    if (ehIphone() && navigator.canShare && navigator.canShare({ files: arquivos })) {
+      try { await navigator.share({ files: arquivos }); sairDaSelecao(); avisar('Fotos prontas'); }
+      catch (e) { if (e.name !== 'AbortError') msgDownload('Não deu para salvar. Tente com menos fotos.', true); }
+      return;
+    }
+    // Android: cada foto vai para a pasta Downloads (aparece na Galeria)
+    for (const f of arquivos) { baixarArquivo(f, f.name); await new Promise((r) => setTimeout(r, 400)); }
+    avisar(`${arquivos.length} ${arquivos.length === 1 ? 'foto salva' : 'fotos salvas'} em Downloads`);
+    sairDaSelecao();
+  }
+
+  function sairDaSelecao() { selecionando = false; selecionadas = new Set(); prontasParaSalvar = null; render(); }
+
   // ---------- Ações ----------
   async function enviarFotos(form) {
     const msg = form.querySelector('.mensagem');
@@ -285,14 +410,23 @@
     const botao = form.querySelector('[type=submit]');
     botao.disabled = true;
     let ok = 0, falhas = 0;
-    for (const [i, arq] of arquivos.entries()) {
-      msg.className = 'mensagem'; msg.textContent = `Enviando ${i + 1} de ${arquivos.length}…`;
-      try {
-        const base64 = await comprimir(arq);
-        await api('enviar', { album: form.album.value, tipo: 'image/jpeg', base64 });
-        ok++;
-      } catch { falhas++; }
-    }
+    const album = form.album.value;
+    const fila = [...arquivos];
+    const mostrar = () => { msg.className = 'mensagem'; msg.textContent = `Enviando… ${ok + falhas} de ${arquivos.length} prontas`; };
+    mostrar();
+    // 3 envios em paralelo: bem mais rápido que um por vez
+    const trabalhador = async () => {
+      while (fila.length) {
+        const arq = fila.shift();
+        try {
+          const base64 = await comprimir(arq);
+          await api('enviar', { album, tipo: 'image/jpeg', base64 });
+          ok++;
+        } catch { falhas++; }
+        mostrar();
+      }
+    };
+    await Promise.all([trabalhador(), trabalhador(), trabalhador()]);
     msg.className = falhas ? 'mensagem erro' : 'mensagem ok';
     msg.textContent = `${ok} ${ok === 1 ? 'foto enviada' : 'fotos enviadas'} para aprovação.` + (falhas ? ` ${falhas} não puderam ser enviadas.` : '');
     botao.disabled = false;
@@ -332,7 +466,27 @@
       if (f === 'abrir-novo-album') { painel = painel === 'novo-album' ? null : 'novo-album'; render(); }
       if (f === 'fechar-painel') { painel = null; render(); }
       if (f === 'abrir-album') abrirAlbum(b.dataset.id);
-      if (f === 'voltar') { albumAberto = null; render(); }
+      if (f === 'voltar') { albumAberto = null; selecionando = false; selecionadas = new Set(); prontasParaSalvar = null; render(); }
+      if (f === 'selecionar') { selecionando = true; painel = null; render(); }
+      if (f === 'cancelar-selecao') sairDaSelecao();
+      if (f === 'marcar') {
+        const id = albumAberto.fotos[Number(b.dataset.i)].id;
+        if (selecionadas.has(id)) selecionadas.delete(id);
+        else if (selecionadas.size >= MAX_SELECAO) { avisar(`Selecione no máximo ${MAX_SELECAO} fotos por vez`); return; }
+        else selecionadas.add(id);
+        prontasParaSalvar = null;
+        b.classList.toggle('marcada', selecionadas.has(id));
+        b.setAttribute('aria-pressed', selecionadas.has(id));
+        atualizarBarraSelecao();
+      }
+      if (f === 'marcar-todas') {
+        const todas = albumAberto.fotos.map((x) => x.id);
+        selecionadas = selecionadas.size === todas.length ? new Set() : new Set(todas.slice(0, MAX_SELECAO));
+        if (todas.length > MAX_SELECAO && selecionadas.size) avisar(`Marcadas as primeiras ${MAX_SELECAO} fotos`);
+        prontasParaSalvar = null; render();
+      }
+      if (f === 'baixar-selecionadas') baixarSelecionadas(b);
+      if (f === 'salvar-celular') salvarNoCelular();
       if (f === 'ver-foto') mostrarFoto(Number(b.dataset.i));
       if (f === 'ver-pendente') verPendente(b.dataset.id);
       if (f === 'moderar') moderar(b.dataset.decisao, b);
