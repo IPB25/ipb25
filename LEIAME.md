@@ -129,3 +129,8 @@ O botão **Imprimir** gera uma versão própria para papel: cabeçalho e rodapé
 - A ponte (`Codigo.gs`) lê a lista pública dos últimos vídeos do canal e o app mostra os 6 mais recentes no Início, para todos.
 - Para ativar: no Apps Script, preencha `const YOUTUBE_CANAL = 'UC...';` com o ID do canal e publique uma nova versão. Enquanto estiver vazio, a faixa fica escondida.
 - Shorts ficam de fora (`IGNORAR_SHORTS = true`). A lista é atualizada a cada 30 minutos.
+
+## Capa dos álbuns
+
+- Admin: abra uma foto do álbum → **Usar como capa**. A escolha fica no Supabase (conteudo_restrito, chave `capas-albuns`).
+- Sem escolha (ou se a foto escolhida for excluída), a capa volta a ser a primeira foto do álbum.

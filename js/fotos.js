@@ -64,6 +64,24 @@
   let selecionadas = new Set();      // ids das fotos marcadas
   let prontasParaSalvar = null;      // arquivos baixados, esperando o toque em "Salvar"
   const MAX_SELECAO = 50;
+
+  // ---------- Capas escolhidas pelos admins ----------
+  // Guardadas no Supabase (conteudo_restrito, chave "capas-albuns"): { idDoAlbum: idDaFoto }
+  let capas = (() => { try { return JSON.parse(localStorage.getItem('ipb25-capas') || '{}'); } catch { return {}; } })();
+  const capaDe = (a) => capas[a.id] || a.capa;
+  async function carregarCapas() {
+    try {
+      capas = (await Conta.restrito('capas-albuns')) || {};
+      try { localStorage.setItem('ipb25-capas', JSON.stringify(capas)); } catch { /* sem espaço */ }
+    } catch { /* fica a cópia guardada */ }
+  }
+  async function salvarCapa(albumId, fotoId) {
+    const atuais = (await Conta.restrito('capas-albuns')) || {};   // lê de novo para não apagar escolhas de outro admin
+    if (fotoId) atuais[albumId] = fotoId; else delete atuais[albumId];
+    await Conta.salvarRestrito('capas-albuns', atuais);
+    capas = atuais;
+    try { localStorage.setItem('ipb25-capas', JSON.stringify(capas)); } catch { /* sem espaço */ }
+  }
   let editandoVideos = false;        // painel de vídeos aberto (admins)
 
   // ---------- Vídeos do álbum (YouTube) ----------
@@ -257,7 +275,8 @@
     else if (!albuns.length) lista = `<div class="cartao"><p>Nenhum álbum ainda.</p></div>`;
     else lista = `<ul class="grade-albuns">${albuns.map((a) => `
       <li><button type="button" class="album" data-f="abrir-album" data-id="${esc(a.id)}">
-        <span class="capa">${a.capa ? `<img src="${esc(miniatura(a.capa, 500))}" alt="" loading="lazy">` : ''}</span>
+        <span class="capa">${capaDe(a) ? `<img src="${esc(miniatura(capaDe(a), 500))}" alt="" loading="lazy"
+          ${a.capa && capaDe(a) !== a.capa ? `data-reserva="${esc(miniatura(a.capa, 500))}" onerror="this.onerror=null;this.src=this.dataset.reserva"` : ''}>` : ''}</span>
         <strong>${esc(a.nome)}</strong>
         <small>${esc(dataBR(a.data))} · ${a.total} ${a.total === 1 ? 'foto' : 'fotos'}</small>
       </button></li>`).join('')}</ul>`;
@@ -272,7 +291,9 @@
       <h1>${esc(a.nome)}</h1>
       ${selecionando ? '' : htmlBarra()}
       ${selecionando ? '' : htmlVideos()}
-      ${fotos && fotos.length ? `<h2 class="titulo-fotos">Fotos</h2>${htmlBarraSelecao()}` : ''}
+      ${fotos && fotos.length ? `<h2 class="titulo-fotos">Fotos</h2>
+        ${ehAdmin() && !selecionando ? '<p class="nota">Para escolher a capa do álbum, abra uma foto e toque em “Usar como capa”.</p>' : ''}
+        ${htmlBarraSelecao()}` : ''}
       <div class="bloco">
         ${fotos === null ? '<p class="nota">Carregando fotos…</p>'
           : !fotos.length ? '<div class="cartao"><p>Este álbum ainda não tem fotos aprovadas.</p></div>'
@@ -281,6 +302,7 @@
                 aria-label="${selecionando ? (selecionadas.has(f.id) ? 'Desmarcar' : 'Marcar') : 'Ampliar'} foto ${i + 1}" ${selecionando ? `aria-pressed="${selecionadas.has(f.id)}"` : ''}>
                 <img src="${esc(miniatura(f.id, 400))}" alt="" loading="lazy">
                 ${selecionando ? '<span class="marcador" aria-hidden="true"></span>' : ''}
+                ${!selecionando && capas[a.id] === f.id ? '<span class="selo-capa">Capa</span>' : ''}
               </button></li>`).join('')}</ul>`}
       </div>`;
   }
@@ -322,6 +344,7 @@
       if (acao === 'anterior') mostrarFoto(fotoAtual - 1);
       if (acao === 'proxima') mostrarFoto(fotoAtual + 1);
       if (acao === 'excluir') excluirAtual(b);
+      if (acao === 'capa') definirCapa(b);
     });
     document.addEventListener('keydown', (e) => {
       if (!visor.classList.contains('aberto')) return;
@@ -343,10 +366,24 @@
         <span>${fotoAtual + 1} / ${fotos.length}</span>
         <button type="button" data-v="proxima" aria-label="Próxima">›</button>
         <a href="${esc(linkBaixar(f.id))}" target="_blank" rel="noopener">Baixar</a>
+        ${ehAdmin() ? (capas[albumAberto.id] === f.id
+          ? '<button type="button" data-v="capa" disabled>✓ É a capa</button>'
+          : '<button type="button" data-v="capa">Usar como capa</button>') : ''}
         ${ehAdmin() ? '<button type="button" data-v="excluir">Excluir</button>' : ''}
         <button type="button" data-v="fechar">Fechar</button>
       </div>`;
     visor.classList.add('aberto');
+  }
+
+  async function definirCapa(botao) {
+    const f = albumAberto.fotos[fotoAtual];
+    botao.disabled = true; botao.textContent = 'Salvando…';
+    try {
+      await salvarCapa(albumAberto.id, f.id);
+      avisar('Capa do álbum atualizada');
+      mostrarFoto(fotoAtual);   // atualiza o botão
+      render();                 // atualiza o selo "Capa" na grade
+    } catch (e) { avisar(e.message); botao.disabled = false; botao.textContent = 'Usar como capa'; }
   }
 
   async function excluirAtual(botao) {
@@ -357,6 +394,7 @@
     botao.disabled = true;
     try {
       await api('excluir', { id: f.id });
+      if (capas[albumAberto.id] === f.id) await salvarCapa(albumAberto.id, null).catch(() => {});
       albumAberto.fotos.splice(fotoAtual, 1);
       fecharVisor(); avisar('Foto excluída'); albuns = null; render(); carregarAlbuns();
     } catch (e) { avisar(e.message); botao.disabled = false; }
@@ -384,7 +422,7 @@
     // Álbuns primeiro; as fotos para aprovar (admins) chegam logo depois, sem segurar a tela
     const pedidoPendentes = ehAdmin() ? api('pendentes').then((p) => { pendentes = p; render(); }).catch(() => { pendentes = []; render(); }) : null;
     try {
-      albuns = await api('albuns');
+      [albuns] = await Promise.all([api('albuns'), carregarCapas()]);
       guardarAlbuns(albuns);
     } catch (e) {
       if (!albuns) erroGeral = e.message.includes('fetch') ? 'Sem conexão com a galeria. Verifique a internet.' : e.message;

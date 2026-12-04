@@ -575,3 +575,5 @@ code { font-size: .92em; background: var(--papel); padding: 1px 5px; border-radi
 .player-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; color: #F3ECDE; }
 .player-barra .botao.claro { color: #F3ECDE; border-color: rgba(243,236,222,.5); background: transparent; }
 @media print { .videos-canal { display: none; } }
+.selo-capa { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 999px; background: var(--ouro); color: #fff; font: 700 11px var(--fonte-texto); letter-spacing: .02em; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.visor-barra button:disabled { opacity: .75; cursor: default; }
