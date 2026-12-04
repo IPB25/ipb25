@@ -6,7 +6,7 @@
 
   Ao mudar arquivos do app, aumente o número da VERSAO abaixo.
 */
-const VERSAO = 'ipb25-v20';
+const VERSAO = 'ipb25-v21';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -48,8 +48,10 @@ self.addEventListener('fetch', (evento) => {
   if (evento.request.method !== 'GET') return;
   // Só guarda arquivos do próprio app; login e dados do Supabase sempre vêm da internet
   if (new URL(evento.request.url).origin !== location.origin) return;
+  // "no-cache": sempre confere no servidor se há versão nova (evita o celular ficar com arquivo antigo)
+  const pedido = evento.request.mode === 'navigate' ? evento.request.url : evento.request;
   evento.respondWith(
-    fetch(evento.request)
+    fetch(pedido, { cache: 'no-cache' })
       .then((resposta) => {
         const copia = resposta.clone();
         caches.open(VERSAO).then((cache) => cache.put(evento.request, copia));

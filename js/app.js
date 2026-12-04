@@ -10,6 +10,9 @@
   Para atualizar o boletim da semana, basta editar dados/boletim.json.
 */
 {
+  // Número da versão (aparece no fim da tela Mais). Aumente a cada atualização enviada ao GitHub.
+  const VERSAO_APP = '19';
+
   // ---------- Utilitários ----------
 
   // Protege o texto antes de colocá-lo no HTML (evita que um "<" quebre a página)
@@ -376,6 +379,7 @@
             <div class="linha-botoes"><a class="botao claro" href="#privacidade">Política de Privacidade</a></div>
           </div>
         </div>
+        <p class="nota versao-app">Versão do app: ${VERSAO_APP}</p>
       </div>
       <div id="mais-convite">
         <h1>Nossa igreja</h1>
@@ -1030,6 +1034,17 @@
 
   // Registra o service worker (permite instalar e usar offline)
   if ('serviceWorker' in navigator && !window.DADOS_EMBUTIDOS) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    const tinhaVersaoAnterior = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // Procura versão nova sempre que o app volta para a tela
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+    // Quando a versão nova assume, recarrega uma vez para já mostrar as novidades
+    let recarregou = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!tinhaVersaoAnterior || recarregou) return;
+      recarregou = true;
+      location.reload();
+    });
   }
 }
